@@ -1,7 +1,8 @@
-import { runScan } from "./scan.js";
+import { runScan } from "./guarded-scan.js";
 import { DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE } from "./scoring.js";
 import { handlePush } from "./push.js";
 import { registerDevice, handleAdmin } from "./devices.js";
+import { checkCapabilities } from "./capabilities.js";
 
 const UPSERT = "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
 
@@ -165,6 +166,7 @@ export default {
         if (missing.length) return json({ error: "Server is missing secret(s): " + missing.join(", ") }, 500);
         return json(await runScan(env));
       }
+      if (path === "/api/capabilities" && request.method === "GET") return json(await checkCapabilities(env));
       if (path === "/api/stats" && request.method === "GET") return json(await stats(env));
       if (path === "/api/posts" && request.method === "GET") return json({ posts: await listPosts(env, url) });
       if (path === "/api/posts/mark-all-read" && request.method === "POST") {

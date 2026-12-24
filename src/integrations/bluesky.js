@@ -1,0 +1,70 @@
+// Server-side Bluesky helpers for ClientRadar 2.0. READ-ONLY in Phase 0: nothing in this file can post.
+// Two separate identities are kept apart on purpose:
+//   TRAINING account  -> public data only, no login, never written to.
+//   OUTREACH account  -> own secrets (OUTREACH_BSKY_*), used for login checks now, publishing only in a later, approved phase.
+export const PUBLIC_APPVIEW = "https://public.api.bsky.app/xrpc";
+export const PDS = "https://bsky.social/xrpc";
+export const DEFAULT_TRAINING_HANDLE = "tywlx.bsky.social";
+
+async function getJson(fetchImpl, url, headers) {
+  let res;
+  try { res = await fetchImpl(url, { headers: headers || {} }); } catch (e) { return { ok: false, status: 0, error: "network error" }; }
+  if (!res.ok) return { ok: false, status: res.status, error: "HTTP " + res.status };
+  const data = await res.json().catch(() => null);
+  return data ? { ok: true, status: res.status, data: data } : { ok: false, status: res.status, error: "invalid JSON" };
+}
+
+// Public replies written by the training account (posts_with_replies includes replies).
+export async function fetchTrainingReplies(handle, limit, fetchImpl) {
+  const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getAuthorFeed");
+  u.searchParams.set("actor", handle);
+  u.searchParams.set("filter", "posts_with_replies");
+  u.searchParams.set("limit", String(limit || 10));
+  const r = await getJson(fetchImpl, u.toString());
+  if (!r.ok) return r;
+  const feed = Array.isArray(r.data.feed) ? r.data.feed : [];
+  const replies = feed
+    .filter((i) => i && i.post && i.post.record && i.post.record.reply && i.post.author && String(i.post.author.handle).toLowerCase() === String(handle).toLowerCase())
+    .map((i) => ({ uri: i.post.uri, parentUri: i.post.record.reply.parent && i.post.record.reply.parent.uri, rootUri: i.post.record.reply.root && i.post.record.reply.root.uri }));
+  return { ok: true, status: r.status, replies: replies };
+}
+
+// Can the original post a reply was written under be retrieved?
+export async function fetchPostByUri(uri, fetchImpl) {
+  const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getPosts");
+  u.searchParams.append("uris", uri);
+  const r = await getJson(fetchImpl, u.toString());
+  if (!r.ok) return r;
+  return { ok: true, status: r.status, found: Array.isArray(r.data.posts) && r.data.posts.length > 0 };
+}
+
+// Logs in as the OUTREACH account, checks it is the right account, reads notifications (reply monitoring),
+// then logs out again. Tokens are never returned, stored, or logged.
+export async function checkOutreachAccess(env, trainingHandle, fetchImpl) {
+  const out = { configured: false, loginOk: false, handle: null, handleIsNotTraining: false, canListNotifications: false, error: null };
+  if (!env.OUTREACH_BSKY_IDENTIFIER || !env.OUTREACH_BSKY_APP_PASSWORD) { out.error = "OUTREACH_BSKY_IDENTIFIER / OUTREACH_BSKY_APP_PASSWORD are not set."; return out; }
+  out.configured = true;
+  let res;
+  try {
+    res = await fetchImpl(PDS + "/com.atproto.server.createSession", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ identifier: env.OUTREACH_BSKY_IDENTIFIER, password: env.OUTREACH_BSKY_APP_PASSWORD })
+    });
+  } catch (e) { out.error = "Could not reach Bluesky."; return out; }
+  if (!res.ok) { out.error = "Outreach login failed (HTTP " + res.status + ")."; return out; }
+  const s = await res.json().catch(() => null);
+  if (!s || !s.accessJwt) { out.error = "Unexpected login response."; return out; }
+  out.loginOk = true;
+  out.handle = s.handle || null;
+  out.handleIsNotTraining = String(s.handle || "").toLowerCase() !== String(trainingHandle).toLowerCase();
+  if (out.handleIsNotTraining) {
+    const n = await getJson(fetchImpl, PDS + "/app.bsky.notification.listNotifications?limit=1", { authorization: "Bearer " + s.accessJwt });
+    out.canListNotifications = n.ok;
+  } else {
+    out.error = "Outreach credentials belong to the TRAINING account. Refusing to use them.";
+  }
+  try {
+    if (s.refreshJwt) await fetchImpl(PDS + "/com.atproto.server.deleteSession", { method: "POST", headers: { authorization: "Bearer " + s.refreshJwt } });
+  } catch (e) {}
+  return out;
+}
