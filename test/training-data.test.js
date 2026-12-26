@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
-import { fetchTrainingExamples } from "../src/integrations/bluesky.js";
+import { fetchTrainingExamples, fetchPostsByUris } from "../src/integrations/bluesky.js";
 
 const handle = "tywlx.bsky.social";
 const replyUri = "at://did:plc:saif/app.bsky.feed.post/reply1";
@@ -93,4 +93,23 @@ test("training examples endpoint requires the admin token and is read-only", asy
     assert.equal(body.examples[0].parent.text, "Looking for someone to build a portfolio website.");
     assert.ok(f.calls.every((c) => c.method === "GET"));
   } finally { f.restore(); }
+});
+
+test("public post context is fetched in batches of at most 25 URIs", async () => {
+  const calls = [];
+  const f = async (input) => {
+    const url = new URL(String(input));
+    calls.push(url);
+    return {
+      ok: true, status: 200,
+      json: async () => ({ posts: url.searchParams.getAll("uris").map((uri) => ({
+        uri, author: { handle: "client.bsky.social" }, record: { text: "Context" }
+      })) })
+    };
+  };
+  const uris = Array.from({ length: 51 }, (_, i) => "at://did:plc:test/app.bsky.feed.post/" + i);
+  const result = await fetchPostsByUris(uris, f);
+  assert.equal(result.ok, true);
+  assert.equal(result.posts.length, 51);
+  assert.deepEqual(calls.map((u) => u.searchParams.getAll("uris").length), [25, 25, 1]);
 });
