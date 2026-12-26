@@ -37,20 +37,22 @@ export async function fetchTrainingReplies(handle, limit, fetchImpl) {
 
 // Fetch public context for a bounded set of post URIs. This never logs in or writes to Bluesky.
 export async function fetchPostsByUris(uris, fetchImpl) {
-  const unique = [...new Set((Array.isArray(uris) ? uris : []).filter((u) => typeof u === "string" && u.startsWith("at://")))].slice(0, 25);
-  if (!unique.length) return { ok: true, status: 200, posts: [] };
-  const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getPosts");
-  for (const uri of unique) u.searchParams.append("uris", uri);
-  const r = await getJson(fetchImpl, u.toString());
-  if (!r.ok) return r;
-  const posts = Array.isArray(r.data.posts) ? r.data.posts.map((p) => ({
-    uri: p.uri,
-    text: String((p.record && p.record.text) || ""),
-    authorHandle: (p.author && p.author.handle) || null,
-    authorName: (p.author && p.author.displayName) || null,
-    createdAt: (p.record && p.record.createdAt) || null
-  })) : [];
-  return { ok: true, status: r.status, posts: posts };
+  const unique = [...new Set((Array.isArray(uris) ? uris : []).filter((u) => typeof u === "string" && u.startsWith("at://")))];
+  const posts = [];
+  for (let i = 0; i < unique.length; i += 25) {
+    const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getPosts");
+    for (const uri of unique.slice(i, i + 25)) u.searchParams.append("uris", uri);
+    const r = await getJson(fetchImpl, u.toString());
+    if (!r.ok) return { ok: false, status: r.status, error: r.error, posts: posts };
+    for (const p of (Array.isArray(r.data.posts) ? r.data.posts : [])) posts.push({
+      uri: p.uri,
+      text: String((p.record && p.record.text) || ""),
+      authorHandle: (p.author && p.author.handle) || null,
+      authorName: (p.author && p.author.displayName) || null,
+      createdAt: (p.record && p.record.createdAt) || null
+    });
+  }
+  return { ok: true, status: 200, posts: posts };
 }
 
 // Return reply text alongside its parent/root context for style analysis.
