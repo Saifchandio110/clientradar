@@ -19,23 +19,65 @@ export async function fetchTrainingReplies(handle, limit, fetchImpl) {
   const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getAuthorFeed");
   u.searchParams.set("actor", handle);
   u.searchParams.set("filter", "posts_with_replies");
-  u.searchParams.set("limit", String(limit || 10));
+  u.searchParams.set("limit", String(Math.max(1, Math.min(100, Number(limit) || 10))));
   const r = await getJson(fetchImpl, u.toString());
   if (!r.ok) return r;
   const feed = Array.isArray(r.data.feed) ? r.data.feed : [];
   const replies = feed
     .filter((i) => i && i.post && i.post.record && i.post.record.reply && i.post.author && String(i.post.author.handle).toLowerCase() === String(handle).toLowerCase())
-    .map((i) => ({ uri: i.post.uri, parentUri: i.post.record.reply.parent && i.post.record.reply.parent.uri, rootUri: i.post.record.reply.root && i.post.record.reply.root.uri }));
+    .map((i) => ({
+      uri: i.post.uri,
+      text: String(i.post.record.text || ""),
+      createdAt: i.post.record.createdAt || null,
+      parentUri: i.post.record.reply.parent && i.post.record.reply.parent.uri,
+      rootUri: i.post.record.reply.root && i.post.record.reply.root.uri
+    }));
   return { ok: true, status: r.status, replies: replies };
+}
+
+// Fetch public context for a bounded set of post URIs. This never logs in or writes to Bluesky.
+export async function fetchPostsByUris(uris, fetchImpl) {
+  const unique = [...new Set((Array.isArray(uris) ? uris : []).filter((u) => typeof u === "string" && u.startsWith("at://")))].slice(0, 25);
+  if (!unique.length) return { ok: true, status: 200, posts: [] };
+  const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getPosts");
+  for (const uri of unique) u.searchParams.append("uris", uri);
+  const r = await getJson(fetchImpl, u.toString());
+  if (!r.ok) return r;
+  const posts = Array.isArray(r.data.posts) ? r.data.posts.map((p) => ({
+    uri: p.uri,
+    text: String((p.record && p.record.text) || ""),
+    authorHandle: (p.author && p.author.handle) || null,
+    authorName: (p.author && p.author.displayName) || null,
+    createdAt: (p.record && p.record.createdAt) || null
+  })) : [];
+  return { ok: true, status: r.status, posts: posts };
+}
+
+// Return reply text alongside its parent/root context for style analysis.
+export async function fetchTrainingExamples(handle, limit, fetchImpl) {
+  const r = await fetchTrainingReplies(handle, limit, fetchImpl);
+  if (!r.ok) return r;
+  const context = await fetchPostsByUris(r.replies.flatMap((x) => [x.parentUri, x.rootUri]), fetchImpl);
+  const byUri = new Map((context.posts || []).map((p) => [p.uri, p]));
+  return {
+    ok: true,
+    status: r.status,
+    examples: r.replies.map((reply) => ({
+      uri: reply.uri,
+      text: reply.text,
+      createdAt: reply.createdAt,
+      parent: byUri.get(reply.parentUri) || null,
+      root: byUri.get(reply.rootUri) || null
+    })),
+    contextError: context.ok ? null : context.error
+  };
 }
 
 // Can the original post a reply was written under be retrieved?
 export async function fetchPostByUri(uri, fetchImpl) {
-  const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getPosts");
-  u.searchParams.append("uris", uri);
-  const r = await getJson(fetchImpl, u.toString());
+  const r = await fetchPostsByUris([uri], fetchImpl);
   if (!r.ok) return r;
-  return { ok: true, status: r.status, found: Array.isArray(r.data.posts) && r.data.posts.length > 0 };
+  return { ok: true, status: r.status, found: r.posts.length > 0 };
 }
 
 // Logs in as the OUTREACH account, checks it is the right account, reads notifications (reply monitoring),
