@@ -64,7 +64,7 @@ export const NEGATIVE = [
   { re: /\b(?:designer|artist)\s+(?:jacket|clothes|clothing|fashion|shoes|bag)\b|\b(?:jacket|clothing|fashion item)\b[^.!?\n]{0,30}\bdesigner\b/i, w: -10, label: "looking for a physical product, not a creative service" },
   { re: /\b(?:spotify|music)\b[^.!?\n]{0,35}\bartist\b|\bartist\b[^.!?\n]{0,35}\b(?:spotify|music to listen)\b/i, w: -10, label: "looking for music, not an artist service" },
   { re: /\b(?:lmao|lol|haha)\b[^.!?\n]{0,35}\b(?:nobody|no one|anyone)\s+can\b|\bpaid in exposure\b|\banyone\?\s+anyone\?/i, w: -10, label: "joke or sarcastic request" },
-  { re: /\b(?:here i am|i have|got)\b[^.!?\n]{0,35}\b(?:slots? open|open slots|commissions? open)\b|\b(?:only|just)\s+\d+\s+slots?\s+(?:open|available)\b|\bthought about giving it a try\b/i, w: -10, label: "artist offering their own services" },
+  { re: /\bhere i am\b|\bslots? open\b|\bopen slots\b|\bcommissions? open\b|\b(?:only|just)\s+(?:one|two|three|four|five|\d+)\s+slots?\s+(?:open|available)\b|\bthought about giving it a try\b/i, w: -10, label: "artist offering their own services" },
   { re: /\b(?:sorted this out|found someone|got someone|the position is filled|project is covered)\b/i, w: -10, label: "request already resolved" },
   { re: /\blooking for an? illustrator for your book\b|\bas a self-published author\b|\bi share (?:four|some|a few) places\b/i, w: -8, label: "educational post, not a hiring request" },
   { re: /\bwhenever i make a post looking for an? (?:artist|illustrator|designer)\b|\b(?:is this evil|is this bad)\b[^.!?\n]{0,40}\blooking for an? (?:artist|illustrator|designer)\b/i, w: -8, label: "general discussion about finding artists" },
