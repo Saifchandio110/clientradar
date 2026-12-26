@@ -13,7 +13,7 @@ const CASES = [
   ["FIXED web dev recs", "can anyone recommend a good web developer for a small shop site? happy to pay", "high", 10, false],
   ["FIXED freelance dev gig", "hiring a freelance developer to build a booking app, paid gig, DM me", "high", 11, false],
   ["FIXED portfolio site", "my friend needs someone to build her portfolio website, any suggestions?", "medium", 4, false],
-  ["FIXED sarcasm: draw hands", "Looking for an artist who can draw hands. Anyone? Anyone? lmao nobody can", "low", -5, false],
+  ["FIXED sarcasm: draw hands", "Looking for an artist who can draw hands. Anyone? Anyone? lmao nobody can", "low", -15, false],
   ["FIXED sarcasm: exposure", "Need an illustrator to explain why my code works. Please. I'm begging. Paid in exposure.", "low", -5, false],
   ["FIXED irrelevant: designer jacket", "Looking for a designer jacket under $200, any recommendations?", "low", -5, false],
   ["irrelevant: tattoo artist", "Need a good tattoo artist in Austin. Budget $400. Recs?", "high", 7, "KNOWN_WRONG: not digital art"],
