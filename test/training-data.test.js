@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+import { fetchTrainingExamples } from "../src/integrations/bluesky.js";
+
+const handle = "tywlx.bsky.social";
+const replyUri = "at://did:plc:saif/app.bsky.feed.post/reply1";
+const parentUri = "at://did:plc:client/app.bsky.feed.post/parent1";
+const rootUri = "at://did:plc:client/app.bsky.feed.post/root1";
+
+function trainingFeed() {
+  return {
+    feed: [
+      { post: {
+        uri: replyUri,
+        author: { handle, displayName: "Saif" },
+        record: {
+          text: "Hey! I can help with that. What style are you looking for?",
+          createdAt: "2026-12-20T12:00:00.000Z",
+          reply: { parent: { uri: parentUri }, root: { uri: rootUri } }
+        }
+      } },
+      { post: {
+        uri: "at://did:plc:other/app.bsky.feed.post/not-mine",
+        author: { handle: "someoneelse.bsky.social" },
+        record: { text: "Not the training account", reply: { parent: { uri: parentUri }, root: { uri: rootUri } } }
+      } }
+    ]
+  };
+}
+
+function installTrainingFetch() {
+  const real = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    calls.push({ url, method: (init && init.method) || "GET" });
+    if (url.pathname.endsWith("getAuthorFeed")) return {
+      ok: true, status: 200, json: async () => trainingFeed()
+    };
+    if (url.pathname.endsWith("getPosts")) return {
+      ok: true, status: 200,
+      json: async () => ({ posts: [
+        { uri: parentUri, author: { handle: "client.bsky.social", displayName: "Client" }, record: { text: "Looking for someone to build a portfolio website.", createdAt: "2026-12-20T11:00:00.000Z" } },
+        { uri: rootUri, author: { handle: "client.bsky.social", displayName: "Client" }, record: { text: "I am starting a small business.", createdAt: "2026-12-20T10:00:00.000Z" } }
+      ] })
+    };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  return { calls, restore: () => { globalThis.fetch = real; } };
+}
+
+test("training examples include own reply text plus parent and root context, without login or writes", async () => {
+  const f = installTrainingFetch();
+  try {
+    const result = await fetchTrainingExamples(handle, 10);
+    assert.equal(result.ok, true);
+    assert.equal(result.examples.length, 1);
+    assert.equal(result.examples[0].text, "Hey! I can help with that. What style are you looking for?");
+    assert.equal(result.examples[0].parent.text, "Looking for someone to build a portfolio website.");
+    assert.equal(result.examples[0].parent.authorHandle, "client.bsky.social");
+    assert.equal(result.examples[0].root.text, "I am starting a small business.");
+    assert.equal(f.calls.length, 2);
+    assert.ok(f.calls.every((c) => c.method === "GET"));
+    assert.ok(!f.calls.some((c) => /createSession|createRecord|deleteSession/.test(c.url.pathname)));
+  } finally { f.restore(); }
+});
+
+test("training feed limit is clamped and only replies authored by the configured handle are included", async () => {
+  const f = installTrainingFetch();
+  try {
+    const result = await fetchTrainingExamples(handle, 1000);
+    const feedCall = f.calls.find((c) => c.url.pathname.endsWith("getAuthorFeed"));
+    assert.equal(feedCall.url.searchParams.get("limit"), "100");
+    assert.equal(result.examples.length, 1);
+  } finally { f.restore(); }
+});
+
+test("training examples endpoint requires the admin token and is read-only", async () => {
+  const f = installTrainingFetch();
+  try {
+    const env = { ADMIN_TOKEN: "test-secret", DB: {}, TRAINING_BSKY_HANDLE: handle };
+    const denied = await worker.fetch(new Request("https://clientradar.test/api/training/examples"), env, {});
+    assert.equal(denied.status, 401);
+    const response = await worker.fetch(new Request("https://clientradar.test/api/training/examples?limit=10", {
+      headers: { "x-admin-token": "test-secret" }
+    }), env, {});
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.readOnly, true);
+    assert.equal(body.handle, handle);
+    assert.equal(body.count, 1);
+    assert.equal(body.examples[0].parent.text, "Looking for someone to build a portfolio website.");
+    assert.ok(f.calls.every((c) => c.method === "GET"));
+  } finally { f.restore(); }
+});
