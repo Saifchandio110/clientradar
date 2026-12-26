@@ -72,7 +72,7 @@ export const NEGATIVE = [
   { re: /\b(?:sorted this out|found someone|got someone|the position is filled|project is covered)\b/i, w: -10, label: "request already resolved" },
   { re: /\blooking for an? illustrator for your book\b|\bas a self-published author\b|\bi share (?:four|some|a few) places\b/i, w: -8, label: "educational post, not a hiring request" },
   { re: /\bwhenever i make a post looking for an? (?:artist|illustrator|designer)\b|\b(?:is this evil|is this bad)\b[^.!?\n]{0,40}\blooking for an? (?:artist|illustrator|designer)\b/i, w: -8, label: "general discussion about finding artists" },
-  { re: /\b(?:calendar|calendars)\b[^.!?\n]{0,120}\b(?:links?|recommendations?|share)\b/i, w: -8, label: "asking for product links rather than hiring" },
+  { re: /\b(?:calendar|calendars)\b[^.!?\n]{0,180}\b(?:links?|recommendations?|share)\b/i, w: -10, label: "asking for product links rather than hiring" },
   { re: /\b(?:is anyone|anyone) looking for an? (?:artist|illustrator|designer)\b[^.!?\n]{0,100}\b(?:i can|i could|i'm thinking|im thinking|thought about|i'd love to offer)\b/i, w: -12, label: "seller disguising an offer as a buyer question" },
   { re: /\b(?:i saw your post|saw your post)\b[^.!?\n]{0,100}\b(?:i'd love to|i would love to|happy to share|can share)\b/i, w: -8, label: "reply offering services to another buyer" },
   { re: /\b(?:vgen|artist) (?:code|invite code)\b|\b(?:vgen|artist) code\b/i, w: -10, label: "seeking an artist-platform invite, not hiring" },
