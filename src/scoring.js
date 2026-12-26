@@ -22,7 +22,7 @@ export const DEFAULT_MIN_SCORE = 4;
 export const POSITIVE = [
     { re: /#(?:lookingforartist|artistwanted|commissionswanted|needanartist|artcommissionswanted)\b/i, w: 3, label: "client-style hashtag" },
   { re: /\b(?:looking|searching|hunting|seeking|wanting|want|need|needing|hiring)\b[^.!?\n]{0,25}\b(?:to commission|to hire|commission an?|commission some|hire an?|hire some)/i, w: 3, label: "says they want to commission or hire" },
-  { re: /\b(?:looking|searching|seeking|hiring|need|needing|want|wanting)\b[^.!?\n]{0,40}\b(?:artist|illustrator|designer|animator|cover artist)\b/i, w: 5, strong: true, label: "looking for an artist or designer" },
+  { re: /\b(?:looking\s+for|searching|seeking|hiring|need|needing|want|wanting)\b[^.!?\n]{0,40}\b(?:artist|illustrator|designer|animator|cover artist)\b/i, w: 5, strong: true, label: "looking for an artist or designer" },
   { re: /\b(?:commission(?:ing)?|hire|hiring)\b[^.!?\n]{0,40}\b(?:art|artwork|artist|illustrat\w*|draw\w*|design\w*|logo|portrait|oc|ocs|character|emotes?|vtuber|cover|animation|sketch)\b/i, w: 4, strong: true, label: "commission or hire tied to art or design work" },
   { re: /\bwho (?:takes|does|is taking|is open for) commissions\b/i, w: 3, label: "asking who takes commissions" },
   { re: /\b(?:looking for|searching for|seeking|in need of|need|needing|want|wanting|hiring|hunting for)\b[^.!?\n]{0,25}\b(?:someone|somebody|anyone|people|ppl)\b[^.!?\n]{0,20}\b(?:to|who can|that can|who could|who will)\s+(?:draw|design|illustrate|paint|animate|sketch|render|ink|colou?r)\w*/i, w: 5, strong: true, label: "looking for someone to draw or design" },
