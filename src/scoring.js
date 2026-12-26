@@ -32,6 +32,10 @@ export const POSITIVE = [
   { re: /(?:\b(?:paid|paying|budget|pay you|willing to pay|will pay|can pay|pay well)\b|[$£€]\s?\d)/i, w: 2, label: "mentions payment or budget" },
   { re: /\b(?:oc|ocs|character|fursona|vtuber|logo|book cover|cover art|profile picture|pfp|avatar|emotes?|mascot)\b/i, w: 1, label: "specific project type" }
 ];
+  // Tech-service buyers: require a clear professional or project signal.
+  { re: /\b(?:looking|searching|seeking|need|needing|want|wanting|hiring|recommend(?:ations?)?|recs?)\b[^.!?\n]{0,55}\b(?:web developers?|website developers?|software developers?|app developers?|freelance developers?|web designers?|ui\/ux designers?|ux designers?|product designers?|programmers?|developers?|development agencies)\b/i, w: 5, strong: true, label: "seeking a tech professional" },
+  { re: /\b(?:build|create|develop|design|make)\b[^.!?\n]{0,45}\b(?:website|web ?site|landing page|web app|mobile app|booking app|software|saas|e-?commerce site|online store|portfolio site)\b|\b(?:website|web ?site|mobile app|web app|booking app|software|saas)\b[^.!?\n]{0,35}\b(?:built|developed|created|designed)\b/i, w: 4, strong: true, label: "specific website or software project" },
+  { re: /\b(?:developer|programmer|web designer|ui\/ux designer|ux designer|development agency)\b[^.!?\n]{0,45}\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b|\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b[^.!?\n]{0,45}\b(?:developer|programmer|web designer|ui\/ux designer|ux designer)\b/i, w: 2, label: "tech project has commercial terms" },
 export const NEGATIVE = [ 
     { re: /\binstead of (?:hiring|commissioning|paying)\b|\b(?:should|shouldn(?:'|’)?t|must|need to|have to)\s+(?:just\s+|simply\s+|really\s+)?(?:hire|pay|commission)\b/i, w: -10, label: "complaint or opinion about hiring artists" },
   { re: /\b(?:i|we) (?:already )?(?:found|hired|commissioned)\b|\bfound (?:an?|the) (?:amazing |great |good )?(?:artist|illustrator|designer)\b|\b(?:a few|few|couple of) days ago\b|\bi appreciate everyone\b|\bthank(?:s| you) (?:to )?(?:everyone|all)\b/i, w: -10, label: "already found someone or past request" },
@@ -57,10 +61,23 @@ export const NEGATIVE = [
   { re: /\b(?:can(?:'|’)?t (?:afford|warrant)|cannot afford|someday|one day|wish i could|once the holidays|when i have (?:the )?money)\b/i, w: -3, label: "not ready to hire yet" },
   { re: /\b(?:tutorial|how to draw|speed ?paint|time-?lapse|art tips)\b/i, w: -4, label: "tutorial or process content" },
   { re: /\b(?:i (?:just )?(?:drew|painted|finished)|here(?:'|’)?s my|my (?:latest|new) (?:art|drawing|piece))\b/i, w: -3, label: "sharing own artwork" }
+  { re: /\b(?:designer|artist)\s+(?:jacket|clothes|clothing|fashion|shoes|bag)\b|\b(?:jacket|clothing|fashion item)\b[^.!?\n]{0,30}\bdesigner\b/i, w: -10, label: "looking for a physical product, not a creative service" },
+  { re: /\b(?:spotify|music)\b[^.!?\n]{0,35}\bartist\b|\bartist\b[^.!?\n]{0,35}\b(?:spotify|music to listen)\b/i, w: -10, label: "looking for music, not an artist service" },
+  { re: /\b(?:lmao|lol|haha)\b[^.!?\n]{0,35}\b(?:nobody|no one|anyone)\s+can\b|\bpaid in exposure\b|\banyone\?\s+anyone\?/i, w: -10, label: "joke or sarcastic request" },
+  { re: /\b(?:here i am|i have|got)\b[^.!?\n]{0,35}\b(?:slots? open|open slots|commissions? open)\b|\b(?:only|just)\s+\d+\s+slots?\s+(?:open|available)\b|\bthought about giving it a try\b/i, w: -10, label: "artist offering their own services" },
+  { re: /\b(?:sorted this out|found someone|got someone|the position is filled|project is covered)\b/i, w: -10, label: "request already resolved" },
+  { re: /\blooking for an? illustrator for your book\b|\bas a self-published author\b|\bi share (?:four|some|a few) places\b/i, w: -8, label: "educational post, not a hiring request" },
+  { re: /\bwhenever i make a post looking for an? (?:artist|illustrator|designer)\b|\b(?:is this evil|is this bad)\b[^.!?\n]{0,40}\blooking for an? (?:artist|illustrator|designer)\b/i, w: -8, label: "general discussion about finding artists" },
+  { re: /\b(?:calendar|calendars)\b[^.!?\n]{0,45}\b(?:links|recommendations|share)\b/i, w: -5, label: "asking for product links rather than hiring" },
+  { re: /\b(?:is anyone|anyone) looking for an? (?:artist|illustrator|designer)\b[^.!?\n]{0,100}\b(?:i can|i could|i'm thinking|im thinking|thought about|i'd love to offer)\b/i, w: -12, label: "seller disguising an offer as a buyer question" },
+  { re: /\b(?:i saw your post|saw your post)\b[^.!?\n]{0,100}\b(?:i'd love to|i would love to|happy to share|can share)\b/i, w: -8, label: "reply offering services to another buyer" },
 ];
 
 export function detectCategory(t) {
   if (/book cover|cover art|novel cover|cover illustrator/.test(t)) return "Book cover";
+  if (/\b(?:ui\/ux|ux|user experience|user interface)\b/.test(t)) return "UI/UX design";
+  if (/\b(?:web developer|website developer|web development|website development|landing page|web ?site|e-?commerce site)\b/.test(t)) return "Web development";
+  if (/\b(?:app developer|app development|mobile app|booking app|software developer|software development|programmer|saas)\b/.test(t)) return "App and software development";
   if (/\blogo|branding|brand identity/.test(t)) return "Logo and branding";
   if (/graphic design|flyer|poster|banner|business card/.test(t)) return "Graphic design";
   if (/\b(?:oc|ocs|character|fursona|vtuber|pfp|profile picture|avatar|emotes?)\b/.test(t)) return "Character art";
