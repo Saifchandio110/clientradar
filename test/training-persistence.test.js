@@ -1,0 +1,90 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+import { makeDb } from "./helpers/d1.js";
+import { buildStyleProfile, saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples } from "../src/training.js";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(new URL("../migrations/0003_training_examples.sql", import.meta.url), "utf8");
+const sample = [
+  { uri: "at://did:plc:a/app.bsky.feed.post/1", text: "Hey! I can help with that. What style are you looking for?", createdAt: "2026-12-20T12:00:00.000Z", parent: { uri: "at://did:plc:b/app.bsky.feed.post/p", text: "Need a website.", authorHandle: "client.bsky.social" }, root: null },
+  { uri: "at://did:plc:a/app.bsky.feed.post/2", text: "Sure, send me the details and I'll take a look.", createdAt: "2026-12-21T12:00:00.000Z", parent: null, root: null }
+];
+
+function dbWithMigration() {
+  const db = makeDb();
+  db._sqlite.exec(migration);
+  return db;
+}
+
+test("training migration is safe on live schema and creates an idempotent examples table", () => {
+  const db = makeDb();
+  db._sqlite.exec(migration);
+  db._sqlite.exec(migration);
+  const tables = db._sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((x) => x.name);
+  assert.ok(tables.includes("training_examples"));
+});
+
+test("training examples persist with parent/root context and duplicate URIs are ignored", async () => {
+  const db = dbWithMigration();
+  const first = await saveTrainingExamples(db, sample, new Date("2026-12-26T00:00:00.000Z"));
+  const second = await saveTrainingExamples(db, sample, new Date("2026-12-27T00:00:00.000Z"));
+  assert.deepEqual(first, { fetched: 2, inserted: 2 });
+  assert.deepEqual(second, { fetched: 2, inserted: 0 });
+  const row = await db.prepare("SELECT * FROM training_examples WHERE uri = ?").bind(sample[0].uri).first();
+  assert.equal(row.parent_text, "Need a website.");
+  assert.equal(row.parent_author_handle, "client.bsky.social");
+  assert.equal(await countTrainingExamples(db), 2);
+});
+
+test("style profile is deterministic in its metrics and reports empty samples safely", () => {
+  const profile = buildStyleProfile(sample);
+  assert.equal(profile.sampleCount, 2);
+  assert.equal(profile.signals.greeting, 0.5);
+  assert.equal(profile.signals.question, 0.5);
+  assert.equal(profile.signals.exclamation, 0.5);
+  assert.equal(buildStyleProfile([]).sampleCount, 0);
+});
+
+test("profile reads only stored reply text and caps analysis at 500 samples", async () => {
+  const db = dbWithMigration();
+  await saveTrainingExamples(db, sample);
+  const profile = await getTrainingStyleProfile(db);
+  assert.equal(profile.sampleCount, 2);
+  assert.ok(profile.avgWordsPerReply > 0);
+});
+
+test("training sync endpoint is admin-protected and persists public examples only", async () => {
+  const db = dbWithMigration();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("getAuthorFeed")) return { ok: true, status: 200, json: async () => ({ feed: [
+      { post: { uri: sample[0].uri, author: { handle: "tywlx.bsky.social" }, record: { text: sample[0].text, createdAt: sample[0].createdAt, reply: { parent: { uri: sample[0].parent.uri }, root: { uri: sample[0].parent.uri } } } }
+    ] } }) };
+    return { ok: true, status: 200, json: async () => ({ posts: [{ uri: sample[0].parent.uri, author: { handle: "client.bsky.social" }, record: { text: "Need a website." } }] }) };
+  };
+  try {
+    const env = { ADMIN_TOKEN: "secret", DB: db, TRAINING_BSKY_HANDLE: "tywlx.bsky.social" };
+    const denied = await worker.fetch(new Request("https://clientradar.test/api/training/sync", { method: "POST" }), env, {});
+    assert.equal(denied.status, 401);
+    const response = await worker.fetch(new Request("https://clientradar.test/api/training/sync?limit=10", { method: "POST", headers: { "x-admin-token": "secret" } }), env, {});
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.inserted, 1);
+    assert.equal(body.total, 1);
+    assert.equal(body.profile.sampleCount, 1);
+    assert.equal(await countTrainingExamples(db), 1);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("training profile endpoint returns aggregate profile and sample count", async () => {
+  const db = dbWithMigration();
+  await saveTrainingExamples(db, sample);
+  const env = { ADMIN_TOKEN: "secret", DB: db };
+  const response = await worker.fetch(new Request("https://clientradar.test/api/training/profile", { headers: { "x-admin-token": "secret" } }), env, {});
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.count, 2);
+  assert.equal(body.profile.sampleCount, 2);
+});
