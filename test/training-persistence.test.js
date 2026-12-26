@@ -7,8 +7,20 @@ import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../migrations/0003_training_examples.sql", import.meta.url), "utf8");
 const sample = [
-  { uri: "at://did:plc:a/app.bsky.feed.post/1", text: "Hey! I can help with that. What style are you looking for?", createdAt: "2026-12-20T12:00:00.000Z", parent: { uri: "at://did:plc:b/app.bsky.feed.post/p", text: "Need a website.", authorHandle: "client.bsky.social" }, root: null },
-  { uri: "at://did:plc:a/app.bsky.feed.post/2", text: "Sure, send me the details and I'll take a look.", createdAt: "2026-12-21T12:00:00.000Z", parent: null, root: null }
+  {
+    uri: "at://did:plc:a/app.bsky.feed.post/1",
+    text: "Hey! I can help with that. What style are you looking for?",
+    createdAt: "2026-12-20T12:00:00.000Z",
+    parent: { uri: "at://did:plc:b/app.bsky.feed.post/p", text: "Need a website.", authorHandle: "client.bsky.social" },
+    root: null
+  },
+  {
+    uri: "at://did:plc:a/app.bsky.feed.post/2",
+    text: "Sure, send me the details and I'll take a look.",
+    createdAt: "2026-12-21T12:00:00.000Z",
+    parent: null,
+    root: null
+  }
 ];
 
 function dbWithMigration() {
@@ -59,30 +71,59 @@ test("training sync endpoint is admin-protected and persists public examples onl
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
-    if (url.pathname.endsWith("getAuthorFeed")) return { ok: true, status: 200, json: async () => ({ feed: [
-      { post: { uri: sample[0].uri, author: { handle: "tywlx.bsky.social" }, record: { text: sample[0].text, createdAt: sample[0].createdAt, reply: { parent: { uri: sample[0].parent.uri }, root: { uri: sample[0].parent.uri } } } }
-    ] } }) };
-    return { ok: true, status: 200, json: async () => ({ posts: [{ uri: sample[0].parent.uri, author: { handle: "client.bsky.social" }, record: { text: "Need a website." } }] }) };
+    if (url.pathname.endsWith("getAuthorFeed")) {
+      return new Response(JSON.stringify({
+        feed: [{
+          post: {
+            uri: sample[0].uri,
+            author: { handle: "tywlx.bsky.social" },
+            record: {
+              text: sample[0].text,
+              createdAt: sample[0].createdAt,
+              reply: {
+                parent: { uri: sample[0].parent.uri },
+                root: { uri: sample[0].parent.uri }
+              }
+            }
+          }
+        }]
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    return new Response(JSON.stringify({
+      posts: [{
+        uri: sample[0].parent.uri,
+        author: { handle: "client.bsky.social" },
+        record: { text: "Need a website." }
+      }]
+    }), { status: 200, headers: { "content-type": "application/json" } });
   };
+
   try {
     const env = { ADMIN_TOKEN: "secret", DB: db, TRAINING_BSKY_HANDLE: "tywlx.bsky.social" };
     const denied = await worker.fetch(new Request("https://clientradar.test/api/training/sync", { method: "POST" }), env, {});
     assert.equal(denied.status, 401);
-    const response = await worker.fetch(new Request("https://clientradar.test/api/training/sync?limit=10", { method: "POST", headers: { "x-admin-token": "secret" } }), env, {});
+    const response = await worker.fetch(new Request("https://clientradar.test/api/training/sync?limit=10", {
+      method: "POST",
+      headers: { "x-admin-token": "secret" }
+    }), env, {});
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.inserted, 1);
     assert.equal(body.total, 1);
     assert.equal(body.profile.sampleCount, 1);
     assert.equal(await countTrainingExamples(db), 1);
-  } finally { globalThis.fetch = realFetch; }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 test("training profile endpoint returns aggregate profile and sample count", async () => {
   const db = dbWithMigration();
   await saveTrainingExamples(db, sample);
   const env = { ADMIN_TOKEN: "secret", DB: db };
-  const response = await worker.fetch(new Request("https://clientradar.test/api/training/profile", { headers: { "x-admin-token": "secret" } }), env, {});
+  const response = await worker.fetch(new Request("https://clientradar.test/api/training/profile", {
+    headers: { "x-admin-token": "secret" }
+  }), env, {});
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.count, 2);
