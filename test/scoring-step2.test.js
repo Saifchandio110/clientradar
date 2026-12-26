@@ -49,6 +49,12 @@ test("sarcasm and irrelevant product/music searches are not HIGH leads", () => {
   }
 });
 
+test("tech discovery phrases are included in the default scan keywords", () => {
+  assert.ok(DEFAULT_KEYWORDS.includes("looking for a web developer"));
+  assert.ok(DEFAULT_KEYWORDS.includes("need someone to build a website"));
+  assert.ok(DEFAULT_KEYWORDS.includes("looking for an app developer"));
+});
+
 test("tech categories are distinguished from illustration", () => {
   assert.equal(detectCategory("Need a web developer for a business website"), "Web development");
   assert.equal(detectCategory("Hiring an app developer for booking software"), "App and software development");
