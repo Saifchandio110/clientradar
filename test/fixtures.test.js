@@ -13,6 +13,6 @@ test("real-leads fixture entries are well formed (text verbatim, valid category,
     assert.ok(CATS.includes(p.expected), p.id + ": expected must be one of " + CATS.join(", "));
   }
 });
-test("all 33 real leads are loaded", { todo: "the real posts have not yet been transferred into the repository fixture" }, () => {
+test("all 33 user-provided lead examples are loaded", () => {
   assert.equal(data.posts.length, data.expected_count);
 });
