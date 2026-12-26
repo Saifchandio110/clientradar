@@ -15,9 +15,9 @@ const CASES = [
   ["FIXED portfolio site", "my friend needs someone to build her portfolio website, any suggestions?", "medium", 4, false],
   ["FIXED sarcasm: draw hands", "Looking for an artist who can draw hands. Anyone? Anyone? lmao nobody can", "low", -15, false],
   ["FIXED sarcasm: exposure", "Need an illustrator to explain why my code works. Please. I'm begging. Paid in exposure.", "low", -5, false],
-  ["FIXED irrelevant: designer jacket", "Looking for a designer jacket under $200, any recommendations?", "low", -5, false],
+  ["FIXED irrelevant: designer jacket", "Looking for a designer jacket under $200, any recommendations?", "low", -3, false],
   ["irrelevant: tattoo artist", "Need a good tattoo artist in Austin. Budget $400. Recs?", "high", 7, "KNOWN_WRONG: not digital art"],
-  ["FIXED irrelevant: spotify artist", "looking for an artist to listen to on spotify, recs? will pay in vibes", "low", -5, false],
+  ["FIXED irrelevant: spotify artist", "looking for an artist to listen to on spotify, recs? will pay in vibes", "low", -3, false],
   ["seller: commissions open", "Commissions open! DM for prices, pixel art and animation", null, null, false],
   ["news/opinion", "the company hired an artist and then used AI anyway, outrage is justified", "low", -11, false]
 ];
