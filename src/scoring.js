@@ -4,7 +4,11 @@ export const DEFAULT_KEYWORDS = [
   "need someone to draw", "looking for a character designer",
   "need an illustrator", "want to commission", "looking for a graphic designer",
   "need a logo designer", "need a book cover", "custom profile picture",
-  "paid commission", "commission an artist"
+  "paid commission", "commission an artist",
+  "looking for a web developer", "need a web developer", "website developer wanted",
+  "need someone to build a website", "need someone to build an app",
+  "looking for an app developer", "looking for a software developer",
+  "hiring a freelance developer", "web development help", "looking for a ui ux designer"
 ];
 export const DEFAULT_EXCLUDED = [
   "commissions open", "open for commissions", "taking commissions",
@@ -83,7 +87,7 @@ export const NEGATIVE = [
 export function detectCategory(t) {
   if (/book cover|cover art|novel cover|cover illustrator/.test(t)) return "Book cover";
   if (/\b(?:ui\/ux|ux|user experience|user interface)\b/.test(t)) return "UI/UX design";
-  if (/\b(?:web developer|website developer|web development|website development|landing page|web ?site|e-?commerce site)\b/.test(t)) return "Web development";
+  if (/\b(?:web developer|website developer|web development|website development|web designer|website design|web design|landing page|web ?site|e-?commerce site)\b/.test(t)) return "Web development";
   if (/\b(?:app developer|app development|mobile app|booking app|software developer|software development|programmer|saas)\b/.test(t)) return "App and software development";
   if (/\blogo|branding|brand identity/.test(t)) return "Logo and branding";
   if (/graphic design|flyer|poster|banner|business card/.test(t)) return "Graphic design";
