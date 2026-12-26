@@ -1,11 +1,9 @@
-const PROFILE_KEY = "training_style_profile";
-
 function words(text) {
-  return String(text || "").trim().split(/\\s+/).filter(Boolean);
+  return String(text || "").trim().split(/\s+/).filter(Boolean);
 }
 
 function sentenceCount(text) {
-  const matches = String(text || "").match(/[.!?]+(?:\\s|$)/g);
+  const matches = String(text || "").match(/[.!?]+(?:\s|$)/g);
   return Math.max(1, matches ? matches.length : 1);
 }
 
@@ -15,23 +13,22 @@ export function buildStyleProfile(examples) {
   const totalWords = texts.reduce((n, t) => n + words(t).length, 0);
   const totalSentences = texts.reduce((n, t) => n + sentenceCount(t), 0);
   const rate = (re) => rows.length ? Number((texts.filter((t) => re.test(t)).length / rows.length).toFixed(2)) : 0;
-  const emojiCount = texts.reduce((n, t) => n + (t.match(/[\\u{1F300}-\\u{1FAFF}]/gu) || []).length, 0);
+  const emojiCount = texts.reduce((n, t) => n + (t.match(/[\u{1F300}-\u{1FAFF}]/gu) || []).length, 0);
   const totalChars = texts.reduce((n, t) => n + t.length, 0);
-  const languageHints = {
-    english: rate(/\\b(the|and|you|your|that|with|for)\\b/i),
-    casualContractions: rate(/\\b(?:i'm|you're|it's|that's|don't|can't|i'll|we're)\\b/i),
-    greeting: rate(/^(?:hey|hi|hello|yo|howdy)\\b/i),
-    question: rate(/\\?/),
-    exclamation: rate(/!/),
-    emoji: rows.length ? Number((emojiCount / rows.length).toFixed(2)) : 0
-  };
   return {
     version: 1,
     sampleCount: rows.length,
     avgWordsPerReply: rows.length ? Number((totalWords / rows.length).toFixed(1)) : 0,
     avgWordsPerSentence: Number((totalWords / totalSentences).toFixed(1)),
     avgCharactersPerReply: rows.length ? Number((totalChars / rows.length).toFixed(1)) : 0,
-    signals: languageHints,
+    signals: {
+      english: rate(/\b(the|and|you|your|that|with|for)\b/i),
+      casualContractions: rate(/\b(?:i'm|you're|it's|that's|don't|can't|i'll|we're)\b/i),
+      greeting: rate(/^(?:hey|hi|hello|yo|howdy)\b/i),
+      question: rate(/\?/),
+      exclamation: rate(/!/),
+      emoji: rows.length ? Number((emojiCount / rows.length).toFixed(2)) : 0
+    },
     generatedAt: new Date().toISOString()
   };
 }
