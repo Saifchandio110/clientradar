@@ -1,0 +1,5 @@
+{
+  "_readme": "Real-world regression posts. The user supplied 33 real posts in an earlier conversation, but their verbatim text has NOT YET BEEN TRANSFERRED into this repository fixture, so `posts` is empty for now. Do not paraphrase or invent post text: each entry must hold the verbatim post. Each entry needs: id, text (exactly as posted), expected (CREATIVE_BUYER | TECH_BUYER | SELLER | GENERAL_DISCUSSION | IRRELEVANT | UNCERTAIN). Keep explicit/adult text out of notifications and UI; classification is about commercial intent only.",
+  "expected_count": 33,
+  "posts": []
+}
