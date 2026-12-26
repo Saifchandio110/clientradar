@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const data = JSON.parse(readFileSync(new URL("./fixtures/real-leads.json", import.meta.url), "utf8"));
 const CATS = ["CREATIVE_BUYER", "TECH_BUYER", "SELLER", "GENERAL_DISCUSSION", "IRRELEVANT", "UNCERTAIN"];
 
-test("real-leads fixture entries are well formed (text verbatim, valid category, unique id)", () => {
+test("real-leads fixture entries are well formed (safe excerpt, valid category, unique id)", () => {
   const ids = new Set();
   for (const p of data.posts) {
     assert.ok(p.id && !ids.has(p.id), "unique id"); ids.add(p.id);
