@@ -71,6 +71,11 @@ export const NEGATIVE = [
   { re: /\b(?:calendar|calendars)\b[^.!?\n]{0,45}\b(?:links|recommendations|share)\b/i, w: -5, label: "asking for product links rather than hiring" },
   { re: /\b(?:is anyone|anyone) looking for an? (?:artist|illustrator|designer)\b[^.!?\n]{0,100}\b(?:i can|i could|i'm thinking|im thinking|thought about|i'd love to offer)\b/i, w: -12, label: "seller disguising an offer as a buyer question" },
   { re: /\b(?:i saw your post|saw your post)\b[^.!?\n]{0,100}\b(?:i'd love to|i would love to|happy to share|can share)\b/i, w: -8, label: "reply offering services to another buyer" },
+  { re: /\b(?:vgen|artist) (?:code|invite code)\b|\b(?:vgen|artist) code\b/i, w: -10, label: "seeking an artist-platform invite, not hiring" },
+  { re: /\b(?:prototype|proof of concept)\b[^.!?\n]{0,100}\b(?:eventually|maybe later|at some point)\b|\b(?:eventually|maybe later|at some point)\b[^.!?\n]{0,100}\b(?:involve|bring in|hire|commission)\b/i, w: -6, label: "possible future involvement, not a current hire" },
+  { re: /\b(?:considering|thinking about) commissioning\b[^.!?\n]{0,70}\b(?:undecided|can't decide|cannot decide|choice paralysis|not sure)\b/i, w: -6, label: "undecided about commissioning" },
+  { re: /\bmaybe looking for an? (?:artist|illustrator|designer)\b[^.!?\n]{0,60}\b(?:collab|collaborat)\w*/i, w: -6, label: "tentative collaboration rather than a committed hire" },
+  { re: /\bneed someone to draw (?:this|that)\b/i, w: -3, label: "vague request with no project detail" },
 ];
 
 export function detectCategory(t) {
