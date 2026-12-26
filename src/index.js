@@ -4,6 +4,7 @@ import { handlePush } from "./push.js";
 import { registerDevice, handleAdmin } from "./devices.js";
 import { checkCapabilities } from "./capabilities.js";
 import { DEFAULT_TRAINING_HANDLE, fetchTrainingExamples } from "./integrations/bluesky.js";
+import { saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples } from "./training.js";
 
 const UPSERT = "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
 
@@ -175,6 +176,22 @@ export default {
         const training = await fetchTrainingExamples(handle, limit);
         if (!training.ok) return json({ error: "Could not read public training examples.", detail: training.error }, 502);
         return json({ handle: handle, count: training.examples.length, examples: training.examples, contextError: training.contextError, readOnly: true });
+      }
+      if (path === "/api/training/sync" && request.method === "POST") {
+        const handle = String(env.TRAINING_BSKY_HANDLE || DEFAULT_TRAINING_HANDLE).toLowerCase();
+        const requested = Number(url.searchParams.get("limit") || 50);
+        const limit = Number.isFinite(requested) ? Math.max(1, Math.min(50, Math.floor(requested))) : 50;
+        const training = await fetchTrainingExamples(handle, limit);
+        if (!training.ok) return json({ error: "Could not read public training examples.", detail: training.error }, 502);
+        const saved = await saveTrainingExamples(env.DB, training.examples);
+        const profile = await getTrainingStyleProfile(env.DB);
+        const total = await countTrainingExamples(env.DB);
+        return json({ ok: true, handle: handle, fetched: saved.fetched, inserted: saved.inserted, total: total, contextError: training.contextError, profile: profile });
+      }
+      if (path === "/api/training/profile" && request.method === "GET") {
+        const profile = await getTrainingStyleProfile(env.DB);
+        const total = await countTrainingExamples(env.DB);
+        return json({ count: total, profile: profile });
       }
       if (path === "/api/stats" && request.method === "GET") return json(await stats(env));
       if (path === "/api/posts" && request.method === "GET") return json({ posts: await listPosts(env, url) });
