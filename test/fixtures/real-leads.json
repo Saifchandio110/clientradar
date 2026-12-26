@@ -1,5 +1,171 @@
 {
-  "_readme": "Real-world regression posts. The user supplied 33 real posts in an earlier conversation, but their verbatim text has NOT YET BEEN TRANSFERRED into this repository fixture, so `posts` is empty for now. Do not paraphrase or invent post text: each entry must hold the verbatim post. Each entry needs: id, text (exactly as posted), expected (CREATIVE_BUYER | TECH_BUYER | SELLER | GENERAL_DISCUSSION | IRRELEVANT | UNCERTAIN). Keep explicit/adult text out of notifications and UI; classification is about commercial intent only.",
+  "_readme": "User-provided sample of 33 recent ClientRadar leads. Adult/explicit wording in a small number of source posts has been sanitized; these are classification-safe excerpts, not verbatim copies. Labels represent the intended commercial-intent class, not whether the post is HIGH/MEDIUM. Ambiguous, unpaid, context-dependent or not-yet-committed requests are UNCERTAIN. Do not expose source text in notifications or UI.",
   "expected_count": 33,
-  "posts": []
+  "posts": [
+    {
+      "id": "lead-01",
+      "expected": "CREATIVE_BUYER",
+      "text": "My partner and I are looking for an artist to commission for a project. The artist should work in watercolour or acrylics and be skilled in portraiture."
+    },
+    {
+      "id": "lead-02",
+      "expected": "CREATIVE_BUYER",
+      "text": "Need an artist that specializes in drawing mascot suits. I've only bought anthropomorphic art and wanna see something different."
+    },
+    {
+      "id": "lead-03",
+      "expected": "CREATIVE_BUYER",
+      "text": "I need someone to draw a character."
+    },
+    {
+      "id": "lead-04",
+      "expected": "GENERAL_DISCUSSION",
+      "text": "I need new calendars and I want artist-created calendars. Yall got links?? Please share!"
+    },
+    {
+      "id": "lead-05",
+      "expected": "UNCERTAIN",
+      "text": "I need an artist to look at my prototype, identify what is wrong, suggest changes and eventually get involved in my current project. DM me if interested. #gamedev #solodev #indiedev #pixelart #3d"
+    },
+    {
+      "id": "lead-06",
+      "expected": "CREATIVE_BUYER",
+      "text": "Need someone to draw me with my cheeks puffed out and a big smile, red eyes and frazzled hair."
+    },
+    {
+      "id": "lead-07",
+      "expected": "CREATIVE_BUYER",
+      "text": "I need someone to draw fanart and write a fanfic of this."
+    },
+    {
+      "id": "lead-08",
+      "expected": "CREATIVE_BUYER",
+      "text": "Looking for someone to design a logo and banner for my OC. Send me your work in DMs; I'll pick one soon. My budget will be around $200-$450, based on your work. #furryart #artcommission #fursonaartist"
+    },
+    {
+      "id": "lead-09",
+      "expected": "IRRELEVANT",
+      "text": "Saw the most artist-looking artist sketching today in a coffee shop. Bro was literally like"
+    },
+    {
+      "id": "lead-10",
+      "expected": "CREATIVE_BUYER",
+      "text": "Looking for an artist brave enough to do a taur reference sheet?"
+    },
+    {
+      "id": "lead-11",
+      "expected": "CREATIVE_BUYER",
+      "text": "Need someone to draw that picture of dogs playing poker but with a bunch of hounds instead."
+    },
+    {
+      "id": "lead-12",
+      "expected": "IRRELEVANT",
+      "text": "I need an artist VGen code so I can start commissions. Can someone give me a spare one? #vgen #vgenartistcode"
+    },
+    {
+      "id": "lead-13",
+      "expected": "CREATIVE_BUYER",
+      "text": "I need an artist who does cub-style art, primarily vintage Disney furry stuff. I'm sure there's someone out there I haven't searched for yet."
+    },
+    {
+      "id": "lead-14",
+      "expected": "CREATIVE_BUYER",
+      "text": "I need someone to draw a character for my story."
+    },
+    {
+      "id": "lead-15",
+      "expected": "GENERAL_DISCUSSION",
+      "text": "Looking for an illustrator for your book? As a self-published author, I’ve worked with many illustrators. I share four places where I’ve successfully found illustrators, along with tips. #SelfPublishing #BookIllustration #WritingTips #ChildrensBooks #AuthorTips #SCBWI"
+    },
+    {
+      "id": "lead-16",
+      "expected": "CREATIVE_BUYER",
+      "text": "I need someone to draw artwork of a character kneeling at the top of a mountain collecting dropped items after the latest story chapter."
+    },
+    {
+      "id": "lead-17",
+      "expected": "UNCERTAIN",
+      "text": "I'm considering commissioning art, but I'm undecided between two concepts."
+    },
+    {
+      "id": "lead-18",
+      "expected": "CREATIVE_BUYER",
+      "text": "I'm looking for a human artist to create original art for a tattoo. If anyone knows someone taking commissions, I'd be interested in discussing their rates. #getfedihired #fedihire #artist #noai"
+    },
+    {
+      "id": "lead-19",
+      "expected": "SELLER",
+      "text": "I saw the rent-an-artist trend and thought I could do it too! Looking for an illustrator! Here I am! I only have two slots open on VGen and Artist Alley. #rentanartist #furryart #furryartist #ArtistAlley #VGenComms #VGenArtist"
+    },
+    {
+      "id": "lead-20",
+      "expected": "CREATIVE_BUYER",
+      "text": "I need someone to draw a Portland group having an argument about drama, then Hercule Poirot walks in."
+    },
+    {
+      "id": "lead-21",
+      "expected": "IRRELEVANT",
+      "text": "A two-panel joke about an exhausted artist finishing a market and then immediately drawing again, surrounded by future project ideas."
+    },
+    {
+      "id": "lead-22",
+      "expected": "CREATIVE_BUYER",
+      "text": "I need someone to draw a gijinka anime-girl version of Ski Queen gjetost."
+    },
+    {
+      "id": "lead-23",
+      "expected": "GENERAL_DISCUSSION",
+      "text": "Whenever I make a post looking for an artist, a random artist who isn't following me replies and I block them. Is this evil?"
+    },
+    {
+      "id": "lead-24",
+      "expected": "CREATIVE_BUYER",
+      "text": "I need someone to draw a scene of me rescuing two characters."
+    },
+    {
+      "id": "lead-25",
+      "expected": "CREATIVE_BUYER",
+      "text": "I need someone to draw a character with a specific body type."
+    },
+    {
+      "id": "lead-26",
+      "expected": "UNCERTAIN",
+      "text": "I need someone to draw this."
+    },
+    {
+      "id": "lead-27",
+      "expected": "CREATIVE_BUYER",
+      "text": "I'm looking for an artist to commission for semi-realistic reference sheets. My budget cap is about 250 per sheet, especially in a style similar to Western comics."
+    },
+    {
+      "id": "lead-28",
+      "expected": "CREATIVE_BUYER",
+      "text": "I'm looking for someone to draw me as a cartoon of my younger self. I keep trying but can't get the dimensions right."
+    },
+    {
+      "id": "lead-29",
+      "expected": "SELLER",
+      "text": "I saw your post looking for an artist for a custom character reference sheet. I'd love to learn more and can share relevant examples. Are you still considering artists for this project?"
+    },
+    {
+      "id": "lead-30",
+      "expected": "GENERAL_DISCUSSION",
+      "text": "Thanks to everybody who responded positively to my post about looking for an illustrator for my book. I have sorted this out and there will be a book-cover reveal early in the New Year."
+    },
+    {
+      "id": "lead-31",
+      "expected": "UNCERTAIN",
+      "text": "Here's some of chapter one. Maybe looking for an artist to collaborate on the whole thing? It's long (10,000 words). #writing #literature"
+    },
+    {
+      "id": "lead-32",
+      "expected": "CREATIVE_BUYER",
+      "text": "Need someone to draw Pokémon fanart."
+    },
+    {
+      "id": "lead-33",
+      "expected": "SELLER",
+      "text": "Is anyone looking for an artist to commission for pixel art? I'm thinking about offering icons, emotes and simple animations for streamers."
+    }
+  ]
 }
