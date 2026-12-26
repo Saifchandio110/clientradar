@@ -55,6 +55,13 @@ test("tech discovery phrases are included in the default scan keywords", () => {
   assert.ok(DEFAULT_KEYWORDS.includes("looking for an app developer"));
 });
 
+test("a project reference link does not erase a real website-build request", () => {
+  const text = "Need someone to build a website for my small shop. Project references: https://example.com";
+  const result = scorePost(text, cfg, { author_name: "", is_reply: false });
+  assert.equal(result.intent, "medium");
+  assert.equal(result.category, "Web development");
+});
+
 test("tech categories are distinguished from illustration", () => {
   assert.equal(detectCategory("Need a web developer for a business website"), "Web development");
   assert.equal(detectCategory("Hiring an app developer for booking software"), "App and software development");
