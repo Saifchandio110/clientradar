@@ -72,21 +72,21 @@ export const NEGATIVE = [
   { re: /\b(?:sorted this out|found someone|got someone|the position is filled|project is covered)\b/i, w: -10, label: "request already resolved" },
   { re: /\blooking for an? illustrator for your book\b|\bas a self-published author\b|\bi share (?:four|some|a few) places\b/i, w: -8, label: "educational post, not a hiring request" },
   { re: /\bwhenever i make a post looking for an? (?:artist|illustrator|designer)\b|\b(?:is this evil|is this bad)\b[^.!?\n]{0,40}\blooking for an? (?:artist|illustrator|designer)\b/i, w: -8, label: "general discussion about finding artists" },
-  { re: /\b(?:calendar|calendars)\b[^.!?\n]{0,45}\b(?:links|recommendations|share)\b/i, w: -5, label: "asking for product links rather than hiring" },
+  { re: /\b(?:calendar|calendars)\b[^.!?\n]{0,120}\b(?:links?|recommendations?|share)\b/i, w: -8, label: "asking for product links rather than hiring" },
   { re: /\b(?:is anyone|anyone) looking for an? (?:artist|illustrator|designer)\b[^.!?\n]{0,100}\b(?:i can|i could|i'm thinking|im thinking|thought about|i'd love to offer)\b/i, w: -12, label: "seller disguising an offer as a buyer question" },
   { re: /\b(?:i saw your post|saw your post)\b[^.!?\n]{0,100}\b(?:i'd love to|i would love to|happy to share|can share)\b/i, w: -8, label: "reply offering services to another buyer" },
   { re: /\b(?:vgen|artist) (?:code|invite code)\b|\b(?:vgen|artist) code\b/i, w: -10, label: "seeking an artist-platform invite, not hiring" },
   { re: /\b(?:prototype|proof of concept)\b[^.!?\n]{0,100}\b(?:eventually|maybe later|at some point)\b|\b(?:eventually|maybe later|at some point)\b[^.!?\n]{0,100}\b(?:involve|bring in|hire|commission)\b/i, w: -6, label: "possible future involvement, not a current hire" },
   { re: /\b(?:considering|thinking about) commissioning\b[^.!?\n]{0,70}\b(?:undecided|can't decide|cannot decide|choice paralysis|not sure)\b/i, w: -6, label: "undecided about commissioning" },
   { re: /\bmaybe looking for an? (?:artist|illustrator|designer)\b[^.!?\n]{0,60}\b(?:collab|collaborat)\w*/i, w: -6, label: "tentative collaboration rather than a committed hire" },
-  { re: /\bneed someone to draw (?:this|that)\b/i, w: -3, label: "vague request with no project detail" },
+  { re: /\bneed someone to draw (?:this|that)(?:[.!?]|$)/i, w: -3, label: "vague request with no project detail" },
   { re: /\b(?:i'd|i would) be happy to share\b|\bshare (?:some |my |any )?(?:relevant )?(?:examples|portfolio|work)\b/i, w: -8, label: "offering a portfolio in response to another buyer" },
   { re: /\b(?:i'm thinking|im thinking|i thought about|i'm considering)\b[^.!?\n]{0,80}\b(?:offering|selling|taking commissions|doing commissions)\b/i, w: -10, label: "artist considering offering their own services" },
 ];
 
 export function detectCategory(t) {
   if (/book cover|cover art|novel cover|cover illustrator/.test(t)) return "Book cover";
-  if (/\b(?:ui\/ux|ux|user experience|user interface)\b/.test(t)) return "UI/UX design";
+  if (/ui\s*\/\s*ux|\bux\b|user experience|user interface/i.test(t)) return "UI/UX design";
   if (/\b(?:web developer|website developer|web development|website development|web designer|website design|web design|landing page|web ?site|e-?commerce site)\b/.test(t)) return "Web development";
   if (/\b(?:app developer|app development|mobile app|booking app|software developer|software development|programmer|saas)\b/.test(t)) return "App and software development";
   if (/\blogo|branding|brand identity/.test(t)) return "Logo and branding";
