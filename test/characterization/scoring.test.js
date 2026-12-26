@@ -1,6 +1,5 @@
-// CHARACTERIZATION: freezes what scorePost does TODAY. Step 1 does not change scoring.
-// Entries marked KNOWN_WRONG are mistakes the audit found; they are frozen on purpose so a later,
-// deliberate classifier change shows up as a visible test diff instead of a silent shift.
+// REGRESSION: records the intended Step 2 scoring behavior for known buyer and false-positive cases.
+// These examples are synthetic; the separate fixture suite covers the user's supplied sample.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { scorePost, DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE } from "../../src/scoring.js";
