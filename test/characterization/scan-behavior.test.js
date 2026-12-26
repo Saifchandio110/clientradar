@@ -51,10 +51,13 @@ test("blocked author, deleted uri, and posts older than 7 days are skipped", asy
   const { r } = await scanWith(db, { search: () => res(200, { posts: [mkPost(1, LEAD_TEXT, { handle: "intentpond.bsky.social" }), del, old] }) });
   assert.equal(r.newlySaved, 0); assert.equal(await countPosts(db), 0);
 });
-test("posts scoring below the minimum are dropped and NOT stored (audit gap B9, frozen)", async () => {
+test("low-scoring posts are dropped while qualifying tech buyers are stored", async () => {
   const db = makeDb(); await seed(db, one());
   const { r } = await scanWith(db, { search: () => res(200, { posts: [mkPost(1, "Artists are so talented"), mkPost(2, "can anyone recommend a good web developer for a small shop site? happy to pay")] }) });
-  assert.equal(r.newlySaved, 0); assert.equal(await countPosts(db), 0);
+  assert.equal(r.newlySaved, 1);
+  assert.equal(await countPosts(db), 1);
+  const saved = await db.prepare("SELECT text FROM posts").first();
+  assert.match(saved.text, /web developer/i);
 });
 test("at most 30 posts are saved per scan and the phrase clock is NOT advanced when more were left", async () => {
   const db = makeDb(); await seed(db, one());
