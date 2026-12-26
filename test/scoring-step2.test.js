@@ -67,3 +67,17 @@ test("tech categories are distinguished from illustration", () => {
   assert.equal(detectCategory("Hiring an app developer for booking software"), "App and software development");
   assert.equal(detectCategory("Need a UI/UX designer for a mobile app"), "UI/UX design");
 });
+
+test("feed category filter includes every category produced by the scoring engine", () => {
+  const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+  const categories = [
+    "Character art", "Illustration", "Logo and branding", "Book cover",
+    "Graphic design", "Web development", "App and software development",
+    "UI/UX design", "Other"
+  ];
+  const declaration = app.match(/const CATS = \[(.*?)\];/s);
+  assert.ok(declaration, "public feed should define its category options");
+  for (const category of categories) {
+    assert.ok(declaration[1].includes(JSON.stringify(category)), "feed filter is missing " + category);
+  }
+});
