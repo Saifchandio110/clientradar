@@ -9,6 +9,7 @@ Step 2 improves lead scoring on the isolated `step2-scoring` branch. It does not
 - Adds default discovery phrases for web developers, app developers, software developers, website builds, and UI/UX designers.
 - Adds buyer-intent scoring for specific website and software projects, including commercial terms.
 - Adds categories for Web development, App and software development, and UI/UX design.
+- Adds those tech categories to the feed filter so users can actually filter by every category the scorer emits.
 - Reduces false positives for product searches (for example, designer clothing), music-artist searches, sarcastic requests, vague requests, resolved requests, educational posts, seller promotion, and tentative future collaborations.
 - Updates characterization expectations for previously identified false positives and missed tech buyers.
 - Adds regression tests against the 33 user-supplied examples. A small number of explicit source excerpts were sanitized; fixture labels are intended commercial-intent classes, not verified payment or purchase outcomes.
