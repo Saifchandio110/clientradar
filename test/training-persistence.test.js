@@ -55,14 +55,22 @@ test("style profile is deterministic in its metrics and reports empty samples sa
   assert.equal(profile.signals.greeting, 0.5);
   assert.equal(profile.signals.question, 0.5);
   assert.equal(profile.signals.exclamation, 0.5);
-  const empty = buildStyleProfile([]);\n  assert.equal(empty.sampleCount, 0);\n  assert.equal(empty.avgWordsPerSentence, 0);
+  const empty = buildStyleProfile([]);
+  assert.equal(empty.sampleCount, 0);
+  assert.equal(empty.avgWordsPerSentence, 0);
 });
 
 test("profile reads only stored reply text and caps analysis at 500 samples", async () => {
   const db = dbWithMigration();
-  await saveTrainingExamples(db, sample);
+  const many = Array.from({ length: 501 }, (_, i) => ({
+    uri: `at://did:plc:bulk/app.bsky.feed.post/${i + 1}`,
+    text: i === 500 ? "latest sample marker" : "older sample",
+    createdAt: new Date(Date.UTC(2026, 0, 1) + i * 1000).toISOString()
+  }));
+  await saveTrainingExamples(db, many);
   const profile = await getTrainingStyleProfile(db);
-  assert.equal(profile.sampleCount, 2);
+  assert.equal(profile.sampleCount, 500);
+  assert.equal(profile.avgWordsPerReply, 2);
   assert.ok(profile.avgWordsPerReply > 0);
 });
 
