@@ -76,6 +76,8 @@ export const NEGATIVE = [
   { re: /\b(?:considering|thinking about) commissioning\b[^.!?\n]{0,70}\b(?:undecided|can't decide|cannot decide|choice paralysis|not sure)\b/i, w: -6, label: "undecided about commissioning" },
   { re: /\bmaybe looking for an? (?:artist|illustrator|designer)\b[^.!?\n]{0,60}\b(?:collab|collaborat)\w*/i, w: -6, label: "tentative collaboration rather than a committed hire" },
   { re: /\bneed someone to draw (?:this|that)\b/i, w: -3, label: "vague request with no project detail" },
+  { re: /\b(?:i'd|i would) be happy to share\b|\bshare (?:some |my |any )?(?:relevant )?(?:examples|portfolio|work)\b/i, w: -8, label: "offering a portfolio in response to another buyer" },
+  { re: /\b(?:i'm thinking|im thinking|i thought about|i'm considering)\b[^.!?\n]{0,80}\b(?:offering|selling|taking commissions|doing commissions)\b/i, w: -10, label: "artist considering offering their own services" },
 ];
 
 export function detectCategory(t) {
