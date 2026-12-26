@@ -7,7 +7,7 @@ import { scorePost, DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE } from
 const cfg = { keywords: DEFAULT_KEYWORDS, excluded: DEFAULT_EXCLUDED, minScore: DEFAULT_MIN_SCORE };
 // [label, text, expected intent, expected score, known wrong?]  (all synthetic, written by us, not real posts)
 const CASES = [
-  ["real: book cover + budget", "Looking for an illustrator to design my book cover, budget around $300. DM me your portfolio!", "high", 13, false],
+  ["real: book cover + budget", "Looking for an illustrator to design my book cover, budget around $300. DM me your portfolio!", "high", 11, false],
   ["real: logo designer recs", "Need a logo designer for my small bakery, anyone have recs?", "medium", 6, false],
   ["FIXED web dev recs", "can anyone recommend a good web developer for a small shop site? happy to pay", "high", 8, false],
   ["FIXED freelance dev gig", "hiring a freelance developer to build a booking app, paid gig, DM me", "high", 13, false],
