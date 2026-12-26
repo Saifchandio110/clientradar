@@ -8,7 +8,8 @@ export const DEFAULT_TRAINING_HANDLE = "tywlx.bsky.social";
 
 async function getJson(fetchImpl, url, headers) {
   let res;
-  try { res = await fetchImpl(url, { headers: headers || {} }); } catch (e) { return { ok: false, status: 0, error: "network error" }; }
+  const request = fetchImpl || fetch;
+  try { res = await request(url, { headers: headers || {} }); } catch (e) { return { ok: false, status: 0, error: "network error" }; }
   if (!res.ok) return { ok: false, status: res.status, error: "HTTP " + res.status };
   const data = await res.json().catch(() => null);
   return data ? { ok: true, status: res.status, data: data } : { ok: false, status: res.status, error: "invalid JSON" };
