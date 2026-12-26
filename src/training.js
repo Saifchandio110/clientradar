@@ -19,7 +19,7 @@ export function buildStyleProfile(examples) {
     version: 1,
     sampleCount: rows.length,
     avgWordsPerReply: rows.length ? Number((totalWords / rows.length).toFixed(1)) : 0,
-    avgWordsPerSentence: Number((totalWords / totalSentences).toFixed(1)),
+    avgWordsPerSentence: totalSentences ? Number((totalWords / totalSentences).toFixed(1)) : 0,
     avgCharactersPerReply: rows.length ? Number((totalChars / rows.length).toFixed(1)) : 0,
     signals: {
       english: rate(/\b(the|and|you|your|that|with|for)\b/i),
