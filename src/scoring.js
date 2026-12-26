@@ -57,7 +57,6 @@ export const NEGATIVE = [
   { re: /\bnext time (?:i|we)\b|\bwhenever i (?:commission|hire)\b|\bevery time i (?:commission|hire)\b|\bme when i (?:commission|hire)\b/i, w: -8, label: "joke or hypothetical, not a real request" },
   { re: /\bwhat i want for (?:christmas|my birthday|the holidays)\b|\bwish ?list\b|\blist of artists\b|\bif (?:they|he|she|people|ppl) (?:did|asked|would|could)\b|\bi would (?:simply|just)\b/i, w: -8, label: "wishlist or hypothetical" },
   { re: /\b(?:after|once|when) (?:i|we) (?:finish|finished|get|have|save)\b|\bfinish\b[^.!?\n]{0,50}\bfirst\b|\bwe(?:'|’)?ll get there\b|\bone of these days\b/i, w: -5, label: "not ready yet, planning for later" },
-  { re: /https?:\/\/|\b[a-z0-9-]+\.(?:com|net|org|io|co|app)\b/i, w: -1, label: "contains a link" },
   { re: /#commissions?open|#openforcommissions|#artistsonbluesky|#commissionsopen/i, w: -8, label: "commission-advertising hashtag" },
   { re: /\b(?:they|he|she|the company|the brand|the studio|the team)\b[^.!?\n]{0,30}\b(?:decided to|chose to|hired|commissioned)\b/i, w: -5, label: "about someone else's commission" },
   { re: /\bi(?:'|’)?d be down\b|\bi can (?:draw|do|make|design)\b|\bi(?:'|’)?d love to (?:draw|design|do)\b|\bi(?:'|’)?m an? (?:artist|illustrator|designer)\b/i, w: -6, label: "offering their own help" },
