@@ -3,6 +3,7 @@ import { DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE } from "./scoring
 import { handlePush } from "./push.js";
 import { registerDevice, handleAdmin } from "./devices.js";
 import { checkCapabilities } from "./capabilities.js";
+import { DEFAULT_TRAINING_HANDLE, fetchTrainingExamples } from "./integrations/bluesky.js";
 
 const UPSERT = "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
 
@@ -167,6 +168,14 @@ export default {
         return json(await runScan(env));
       }
       if (path === "/api/capabilities" && request.method === "GET") return json(await checkCapabilities(env));
+      if (path === "/api/training/examples" && request.method === "GET") {
+        const handle = String(env.TRAINING_BSKY_HANDLE || DEFAULT_TRAINING_HANDLE).toLowerCase();
+        const requested = Number(url.searchParams.get("limit") || 20);
+        const limit = Number.isFinite(requested) ? Math.max(1, Math.min(50, Math.floor(requested))) : 20;
+        const training = await fetchTrainingExamples(handle, limit);
+        if (!training.ok) return json({ error: "Could not read public training examples.", detail: training.error }, 502);
+        return json({ handle: handle, count: training.examples.length, examples: training.examples, contextError: training.contextError, readOnly: true });
+      }
       if (path === "/api/stats" && request.method === "GET") return json(await stats(env));
       if (path === "/api/posts" && request.method === "GET") return json({ posts: await listPosts(env, url) });
       if (path === "/api/posts/mark-all-read" && request.method === "POST") {
