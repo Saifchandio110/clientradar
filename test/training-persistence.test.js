@@ -55,7 +55,7 @@ test("style profile is deterministic in its metrics and reports empty samples sa
   assert.equal(profile.signals.greeting, 0.5);
   assert.equal(profile.signals.question, 0.5);
   assert.equal(profile.signals.exclamation, 0.5);
-  assert.equal(buildStyleProfile([]).sampleCount, 0);
+  const empty = buildStyleProfile([]);\n  assert.equal(empty.sampleCount, 0);\n  assert.equal(empty.avgWordsPerSentence, 0);
 });
 
 test("profile reads only stored reply text and caps analysis at 500 samples", async () => {
