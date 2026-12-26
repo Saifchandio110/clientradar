@@ -34,12 +34,12 @@ export const POSITIVE = [
   { re: /\b(?:can|could|does) (?:anyone|someone|somebody)\b[^.!?\n]{0,30}\b(?:recommend|suggest|draw|design|make)\b/i, w: 3, label: "asking for recommendations or help" },
   { re: /\b(?:recommend(?:ations?)?|recs?|suggestions?)\b[^.!?\n]{0,40}\b(?:artist|illustrator|designer)\b/i, w: 3, label: "seeking recommendations" },
   { re: /(?:\b(?:paid|paying|budget|pay you|willing to pay|will pay|can pay|pay well)\b|[$£€]\s?\d)/i, w: 2, label: "mentions payment or budget" },
-  { re: /\b(?:oc|ocs|character|fursona|vtuber|logo|book cover|cover art|profile picture|pfp|avatar|emotes?|mascot)\b/i, w: 1, label: "specific project type" }
-];
+  { re: /\b(?:oc|ocs|character|fursona|vtuber|logo|book cover|cover art|profile picture|pfp|avatar|emotes?|mascot)\b/i, w: 1, label: "specific project type" },
   // Tech-service buyers: require a clear professional or project signal.
   { re: /\b(?:looking|searching|seeking|need|needing|want|wanting|hiring|recommend(?:ations?)?|recs?)\b[^.!?\n]{0,55}\b(?:web developers?|website developers?|software developers?|app developers?|freelance developers?|web designers?|ui\/ux designers?|ux designers?|product designers?|programmers?|developers?|development agencies)\b/i, w: 5, strong: true, label: "seeking a tech professional" },
   { re: /\b(?:build|create|develop|design|make)\b[^.!?\n]{0,45}\b(?:website|web ?site|landing page|web app|mobile app|booking app|software|saas|e-?commerce site|online store|portfolio site)\b|\b(?:website|web ?site|mobile app|web app|booking app|software|saas)\b[^.!?\n]{0,35}\b(?:built|developed|created|designed)\b/i, w: 4, strong: true, label: "specific website or software project" },
-  { re: /\b(?:developer|programmer|web designer|ui\/ux designer|ux designer|development agency)\b[^.!?\n]{0,45}\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b|\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b[^.!?\n]{0,45}\b(?:developer|programmer|web designer|ui\/ux designer|ux designer)\b/i, w: 2, label: "tech project has commercial terms" },
+  { re: /\b(?:developer|programmer|web designer|ui\/ux designer|ux designer|development agency)\b[^.!?\n]{0,45}\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b|\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b[^.!?\n]{0,45}\b(?:developer|programmer|web designer|ui\/ux designer|ux designer)\b/i, w: 2, label: "tech project has commercial terms" }
+];
 export const NEGATIVE = [ 
     { re: /\binstead of (?:hiring|commissioning|paying)\b|\b(?:should|shouldn(?:'|’)?t|must|need to|have to)\s+(?:just\s+|simply\s+|really\s+)?(?:hire|pay|commission)\b/i, w: -10, label: "complaint or opinion about hiring artists" },
   { re: /\b(?:i|we) (?:already )?(?:found|hired|commissioned)\b|\bfound (?:an?|the) (?:amazing |great |good )?(?:artist|illustrator|designer)\b|\b(?:a few|few|couple of) days ago\b|\bi appreciate everyone\b|\bthank(?:s| you) (?:to )?(?:everyone|all)\b/i, w: -10, label: "already found someone or past request" },
@@ -64,7 +64,7 @@ export const NEGATIVE = [
   { re: /\bcommission (?:you|them|him|her|your|their|this|that)\b/i, w: -4, label: "talking about a specific artist" },
   { re: /\b(?:can(?:'|’)?t (?:afford|warrant)|cannot afford|someday|one day|wish i could|once the holidays|when i have (?:the )?money)\b/i, w: -3, label: "not ready to hire yet" },
   { re: /\b(?:tutorial|how to draw|speed ?paint|time-?lapse|art tips)\b/i, w: -4, label: "tutorial or process content" },
-  { re: /\b(?:i (?:just )?(?:drew|painted|finished)|here(?:'|’)?s my|my (?:latest|new) (?:art|drawing|piece))\b/i, w: -3, label: "sharing own artwork" }
+  { re: /\b(?:i (?:just )?(?:drew|painted|finished)|here(?:'|’)?s my|my (?:latest|new) (?:art|drawing|piece))\b/i, w: -3, label: "sharing own artwork" },
   { re: /\b(?:designer|artist)\s+(?:jacket|clothes|clothing|fashion|shoes|bag)\b|\b(?:jacket|clothing|fashion item)\b[^.!?\n]{0,30}\bdesigner\b/i, w: -10, label: "looking for a physical product, not a creative service" },
   { re: /\b(?:spotify|music)\b[^.!?\n]{0,35}\bartist\b|\bartist\b[^.!?\n]{0,35}\b(?:spotify|music to listen)\b/i, w: -10, label: "looking for music, not an artist service" },
   { re: /\b(?:lmao|lol|haha)\b[^.!?\n]{0,35}\b(?:nobody|no one|anyone)\s+can\b|\bpaid in exposure\b|\banyone\?\s+anyone\?/i, w: -10, label: "joke or sarcastic request" },
