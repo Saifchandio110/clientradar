@@ -9,7 +9,7 @@ test("real-leads fixture entries are well formed (safe excerpt, valid category, 
   const ids = new Set();
   for (const p of data.posts) {
     assert.ok(p.id && !ids.has(p.id), "unique id"); ids.add(p.id);
-    assert.ok(typeof p.text === "string" && p.text.trim().length > 0, p.id + ": text must be the original post text");
+    assert.ok(typeof p.text === "string" && p.text.trim().length > 0, p.id + ": text must be a non-empty safe excerpt");
     assert.ok(CATS.includes(p.expected), p.id + ": expected must be one of " + CATS.join(", "));
   }
 });
