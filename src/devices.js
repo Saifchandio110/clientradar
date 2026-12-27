@@ -23,7 +23,7 @@ function safeEqual(a, b) {
 
 
 const SESSION_COOKIE = "cr_admin_session";
-const SESSION_MAX_AGE = 30 * 24 * 60 * 60;
+const SESSION_MAX_AGE = 365 * 24 * 60 * 60;
 
 function base64url(bytes) {
   let binary = "";
