@@ -3,7 +3,7 @@ import { DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE } from "./scoring
 import { handlePush } from "./push.js";
 import { registerDevice, handleAdmin } from "./devices.js";
 import { checkCapabilities } from "./capabilities.js";
-import { DEFAULT_TRAINING_HANDLE, fetchTrainingExamples } from "./integrations/bluesky.js";
+import { DEFAULT_TRAINING_HANDLES, fetchTrainingExamplesForHandles } from "./integrations/bluesky.js";
 import { saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples } from "./training.js";
 
 const UPSERT = "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
@@ -13,6 +13,11 @@ function json(data, status) {
     status: status || 200,
     headers: { "content-type": "application/json", "cache-control": "no-store" }
   });
+}
+
+function getTrainingHandles(env) {
+  const configured = String(env.TRAINING_BSKY_HANDLES || "").split(",").map((h) => h.trim().replace(/^@/, "").toLowerCase()).filter(Boolean);
+  return [...new Set(configured.length ? configured : DEFAULT_TRAINING_HANDLES)];
 }
 
 function safeEqual(a, b) {
@@ -170,23 +175,23 @@ export default {
       }
       if (path === "/api/capabilities" && request.method === "GET") return json(await checkCapabilities(env));
       if (path === "/api/training/examples" && request.method === "GET") {
-        const handle = String(env.TRAINING_BSKY_HANDLE || DEFAULT_TRAINING_HANDLE).toLowerCase();
+        const handles = getTrainingHandles(env);
         const requested = Number(url.searchParams.get("limit") || 20);
         const limit = Number.isFinite(requested) ? Math.max(1, Math.min(50, Math.floor(requested))) : 20;
-        const training = await fetchTrainingExamples(handle, limit);
-        if (!training.ok) return json({ error: "Could not read public training examples.", detail: training.error }, 502);
-        return json({ handle: handle, count: training.examples.length, examples: training.examples, contextError: training.contextError, readOnly: true });
+        const training = await fetchTrainingExamplesForHandles(handles, limit);
+        if (!training.ok) return json({ error: "Could not read public training examples.", detail: training.error, sourceErrors: training.sourceErrors || [] }, 502);
+        return json({ handles: handles, count: training.examples.length, examples: training.examples, contextError: training.contextError, sourceErrors: training.sourceErrors, readOnly: true });
       }
       if (path === "/api/training/sync" && request.method === "POST") {
-        const handle = String(env.TRAINING_BSKY_HANDLE || DEFAULT_TRAINING_HANDLE).toLowerCase();
+        const handles = getTrainingHandles(env);
         const requested = Number(url.searchParams.get("limit") || 50);
         const limit = Number.isFinite(requested) ? Math.max(1, Math.min(50, Math.floor(requested))) : 50;
-        const training = await fetchTrainingExamples(handle, limit);
-        if (!training.ok) return json({ error: "Could not read public training examples.", detail: training.error }, 502);
+        const training = await fetchTrainingExamplesForHandles(handles, limit);
+        if (!training.ok) return json({ error: "Could not read public training examples.", detail: training.error, sourceErrors: training.sourceErrors || [] }, 502);
         const saved = await saveTrainingExamples(env.DB, training.examples);
         const profile = await getTrainingStyleProfile(env.DB);
         const total = await countTrainingExamples(env.DB);
-        return json({ ok: true, handle: handle, fetched: saved.fetched, inserted: saved.inserted, total: total, contextError: training.contextError, profile: profile });
+        return json({ ok: true, handles: handles, fetched: saved.fetched, inserted: saved.inserted, total: total, contextError: training.contextError, sourceErrors: training.sourceErrors, profile: profile });
       }
       if (path === "/api/training/profile" && request.method === "GET") {
         const profile = await getTrainingStyleProfile(env.DB);
