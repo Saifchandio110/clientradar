@@ -85,9 +85,24 @@ async function generateReply(id, button, box, postUrl) {
     const result = await api("/api/posts/" + id + "/suggest-reply", { method: "POST" });
     const output = h("div", { class: "reply-draft" },
       h("strong", {}, "AI suggested reply"),
-      h("textarea", { class: "reply-editor", rows: "4" }, result.suggestion),
+      h("textarea", { class: "reply-editor", rows: "4", readonly: "" }, result.suggestion),
       h("div", { class: "muted" }, "Review or edit this reply before posting. Only your approval sends it from @fabianadraws.bsky.social."),
       h("div", { class: "actions" },
+        h("button", { class: "alt edit-reply", onclick: () => {
+          const editor = output.querySelector("textarea");
+          const edit = output.querySelector(".edit-reply");
+          if (!editor) return;
+          if (editor.readOnly) {
+            editor.readOnly = false;
+            editor.focus();
+            edit.textContent = "Save edit";
+            msg("Edit the reply, then tap Save edit before approving.");
+          } else {
+            editor.readOnly = true;
+            edit.textContent = "Edit reply";
+            msg("Your edited draft is saved. It will be sent only after approval.");
+          }
+        } }, "Edit reply"),
         h("button", { class: "btn approve-reply", onclick: async () => {
           const editor = output.querySelector("textarea");
           const approvedText = editor ? editor.value.trim() : "";
@@ -102,6 +117,7 @@ async function generateReply(id, button, box, postUrl) {
               h("strong", {}, "Reply posted successfully"),
               h("p", { class: "text" }, approvedText),
               h("div", { class: "muted" }, "Published from @" + posted.handle),
+              h("div", { class: "muted" }, posted.learned ? "Your edited reply was saved as a new style example." : "Reply posted; the style example could not be saved."),
               h("a", { href: posted.replyUrl, target: "_blank", rel: "noopener noreferrer" }, "View your reply on Bluesky")
             );
           } catch (e) {
