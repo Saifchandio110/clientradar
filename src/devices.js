@@ -136,20 +136,49 @@ async function listDevices(env) {
   return { total: results.length, active_now: live, active_24h: day, active_7d: week, devices: results };
 }
 
-// Admin panel API. Uses its own password (PANEL_PASSWORD secret) and falls back to ADMIN_TOKEN if that is not set.
+// Admin panel API. Sessions are signed, HttpOnly cookies scoped to this device/browser.
 export async function handleAdmin(request, env, path) {
   if (!env.DB) return json({ error: "Database binding DB is missing." }, 500);
   const secret = env.PANEL_PASSWORD || env.ADMIN_TOKEN;
   if (!secret) return json({ error: "Server is missing secret: ADMIN_TOKEN" }, 500);
-  const given = request.headers.get("x-panel-token") || "";
-  if (!safeEqual(given, secret)) {
-    await new Promise((r) => setTimeout(r, 800)); // slows down password guessing
-    return json({ error: "Wrong admin password." }, 401);
+
+  if (path === "/api/admin/login" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch (e) { return json({ error: "Invalid JSON." }, 400); }
+    const password = typeof (body && body.password) === "string" ? body.password : "";
+    if (!safeEqual(password, secret)) {
+      await new Promise((r) => setTimeout(r, 800));
+      return json({ error: "Wrong admin password." }, 401);
+    }
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": await createSessionCookie(secret)
+    }});
+  }
+
+  if (path === "/api/admin/logout" && request.method === "POST") {
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": sessionCookie("", 0)
+    }});
+  }
+
+  if (path === "/api/admin/session" && request.method === "GET") {
+    return await isAdminAuthenticated(request, env)
+      ? json({ ok: true })
+      : json({ error: "Login required." }, 401);
+  }
+
+  if (!(await isAdminAuthenticated(request, env))) {
+    await new Promise((r) => setTimeout(r, 800));
+    return json({ error: "Login required." }, 401);
   }
 
   if (path === "/api/admin/devices" && request.method === "GET") return json(await listDevices(env));
 
-  const m = /^\/api\/admin\/devices\/([A-Za-z0-9-]{16,64})$/.exec(path);
+  const m = /^\\/api\\/admin\\/devices\\/([A-Za-z0-9-]{16,64})$/.exec(path);
   if (m && request.method === "PATCH") {
     let b;
     try { b = await request.json(); } catch (e) { return json({ error: "Invalid JSON." }, 400); }
