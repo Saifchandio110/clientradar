@@ -55,11 +55,19 @@ async function validSession(request, secret) {
   } catch (e) { return false; }
 }
 export async function isAdminAuthenticated(request, env) {
-  const secret = env.PANEL_PASSWORD || env.ADMIN_TOKEN;
-  if (!secret) return false;
-  if (await validSession(request, secret)) return true;
-  const given = request.headers.get("x-panel-token") || request.headers.get("x-admin-token") || "";
-  return safeEqual(given, secret);
+  // Browser sessions use the dedicated panel password when configured.
+  const sessionSecret = env.PANEL_PASSWORD || env.ADMIN_TOKEN;
+  if (sessionSecret && await validSession(request, sessionSecret)) return true;
+
+  // The main app's saved token must always be checked against ADMIN_TOKEN.
+  // Do not let PANEL_PASSWORD shadow it when both secrets are configured.
+  const adminToken = request.headers.get("x-admin-token") || "";
+  if (env.ADMIN_TOKEN && safeEqual(adminToken, env.ADMIN_TOKEN)) return true;
+
+  // The separate panel token header is accepted only for the panel password.
+  const panelToken = request.headers.get("x-panel-token") || "";
+  if (env.PANEL_PASSWORD && safeEqual(panelToken, env.PANEL_PASSWORD)) return true;
+  return false;
 }
 function sessionCookie(value, maxAge) {
   return SESSION_COOKIE + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
