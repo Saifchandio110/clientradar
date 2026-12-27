@@ -144,3 +144,22 @@ test("training profile endpoint returns aggregate profile and sample count", asy
   assert.equal(body.count, 2);
   assert.equal(body.profile.sampleCount, 2);
 });
+
+
+test("stored training examples endpoint filters by source and searches reply/context", async () => {
+  const db = dbWithMigration();
+  await saveTrainingExamples(db, sample);
+  const env = { ADMIN_TOKEN: "secret", DB: db };
+  const denied = await worker.fetch(new Request("https://clientradar.test/api/training/stored"), env, {});
+  assert.equal(denied.status, 401);
+  const response = await worker.fetch(new Request("https://clientradar.test/api/training/stored?source=twylx.bsky.social&q=website", {
+    headers: { "x-admin-token": "secret" }
+  }), env, {});
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.count, 1);
+  assert.equal(body.examples.length, 1);
+  assert.equal(body.examples[0].sourceHandle, "twylx.bsky.social");
+  assert.equal(body.examples[0].parentText, "Need a website.");
+  assert.equal(body.sourceCounts.length, 2);
+});
