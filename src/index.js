@@ -131,7 +131,7 @@ async function publishPostReply(env, id, request) {
   try { body = await request.json(); } catch (e) { return json({ error: "Invalid JSON." }, 400); }
   const text = typeof body.text === "string" ? body.text.trim() : "";
   if (!text || text.length > 3000) return json({ error: "Reply must contain 1 to 3000 characters." }, 400);
-  const post = await env.DB.prepare("SELECT id, uri, author_handle FROM posts WHERE id = ?").bind(id).first();
+  const post = await env.DB.prepare("SELECT id, uri, author_handle, text FROM posts WHERE id = ?").bind(id).first();
   if (!post) return json({ error: "This lead is no longer available." }, 404);
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS posted_replies (post_id INTEGER PRIMARY KEY, post_uri TEXT NOT NULL UNIQUE, reply_uri TEXT, reply_text TEXT NOT NULL, posted_at TEXT, status TEXT NOT NULL)").run();
   const reservation = await env.DB.prepare("INSERT OR IGNORE INTO posted_replies (post_id, post_uri, reply_text, status) VALUES (?, ?, ?, 'posting')").bind(id, post.uri, text).run();
