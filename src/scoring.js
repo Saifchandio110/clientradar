@@ -4,7 +4,11 @@ export const DEFAULT_KEYWORDS = [
   "need someone to draw", "looking for a character designer",
   "need an illustrator", "want to commission", "looking for a graphic designer",
   "need a logo designer", "need a book cover", "custom profile picture",
-  "paid commission", "commission an artist"
+  "paid commission", "commission an artist",
+  "looking for a web developer", "need a web developer", "website developer wanted",
+  "need someone to build a website", "need someone to build an app",
+  "looking for an app developer", "looking for a software developer",
+  "hiring a freelance developer", "web development help", "looking for a ui ux designer"
 ];
 export const DEFAULT_EXCLUDED = [
   "commissions open", "open for commissions", "taking commissions",
@@ -18,7 +22,7 @@ export const DEFAULT_MIN_SCORE = 4;
 export const POSITIVE = [
     { re: /#(?:lookingforartist|artistwanted|commissionswanted|needanartist|artcommissionswanted)\b/i, w: 3, label: "client-style hashtag" },
   { re: /\b(?:looking|searching|hunting|seeking|wanting|want|need|needing|hiring)\b[^.!?\n]{0,25}\b(?:to commission|to hire|commission an?|commission some|hire an?|hire some)/i, w: 3, label: "says they want to commission or hire" },
-  { re: /\b(?:looking|searching|seeking|hiring|need|needing|want|wanting)\b[^.!?\n]{0,40}\b(?:artist|illustrator|designer|animator|cover artist)\b/i, w: 5, strong: true, label: "looking for an artist or designer" },
+  { re: /\b(?:looking\s+for|searching|seeking|hiring|need|needing|want|wanting)\b[^.!?\n]{0,40}\b(?:artist|illustrator|designer|animator|cover artist)\b/i, w: 5, strong: true, label: "looking for an artist or designer" },
   { re: /\b(?:commission(?:ing)?|hire|hiring)\b[^.!?\n]{0,40}\b(?:art|artwork|artist|illustrat\w*|draw\w*|design\w*|logo|portrait|oc|ocs|character|emotes?|vtuber|cover|animation|sketch)\b/i, w: 4, strong: true, label: "commission or hire tied to art or design work" },
   { re: /\bwho (?:takes|does|is taking|is open for) commissions\b/i, w: 3, label: "asking who takes commissions" },
   { re: /\b(?:looking for|searching for|seeking|in need of|need|needing|want|wanting|hiring|hunting for)\b[^.!?\n]{0,25}\b(?:someone|somebody|anyone|people|ppl)\b[^.!?\n]{0,20}\b(?:to|who can|that can|who could|who will)\s+(?:draw|design|illustrate|paint|animate|sketch|render|ink|colou?r)\w*/i, w: 5, strong: true, label: "looking for someone to draw or design" },
@@ -30,7 +34,11 @@ export const POSITIVE = [
   { re: /\b(?:can|could|does) (?:anyone|someone|somebody)\b[^.!?\n]{0,30}\b(?:recommend|suggest|draw|design|make)\b/i, w: 3, label: "asking for recommendations or help" },
   { re: /\b(?:recommend(?:ations?)?|recs?|suggestions?)\b[^.!?\n]{0,40}\b(?:artist|illustrator|designer)\b/i, w: 3, label: "seeking recommendations" },
   { re: /(?:\b(?:paid|paying|budget|pay you|willing to pay|will pay|can pay|pay well)\b|[$£€]\s?\d)/i, w: 2, label: "mentions payment or budget" },
-  { re: /\b(?:oc|ocs|character|fursona|vtuber|logo|book cover|cover art|profile picture|pfp|avatar|emotes?|mascot)\b/i, w: 1, label: "specific project type" }
+  { re: /\b(?:oc|ocs|character|fursona|vtuber|logo|book cover|cover art|profile picture|pfp|avatar|emotes?|mascot)\b/i, w: 1, label: "specific project type" },
+  // Tech-service buyers: require a clear professional or project signal.
+  { re: /\b(?:looking|searching|seeking|need|needing|want|wanting|hiring|recommend(?:ations?)?|recs?)\b[^.!?\n]{0,55}\b(?:web developers?|website developers?|software developers?|app developers?|freelance developers?|web designers?|ui\/ux designers?|ux designers?|product designers?|programmers?|developers?|development agencies)\b/i, w: 5, strong: true, label: "seeking a tech professional" },
+  { re: /\b(?:build|create|develop|design|make)\b[^.!?\n]{0,45}\b(?:website|web ?site|landing page|web app|mobile app|booking app|software|saas|e-?commerce site|online store|portfolio site)\b|\b(?:website|web ?site|mobile app|web app|booking app|software|saas)\b[^.!?\n]{0,35}\b(?:built|developed|created|designed)\b/i, w: 4, strong: true, label: "specific website or software project" },
+  { re: /\b(?:developer|programmer|web designer|ui\/ux designer|ux designer|development agency)\b[^.!?\n]{0,45}\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b|\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b[^.!?\n]{0,45}\b(?:developer|programmer|web designer|ui\/ux designer|ux designer)\b/i, w: 2, label: "tech project has commercial terms" }
 ];
 export const NEGATIVE = [ 
     { re: /\binstead of (?:hiring|commissioning|paying)\b|\b(?:should|shouldn(?:'|’)?t|must|need to|have to)\s+(?:just\s+|simply\s+|really\s+)?(?:hire|pay|commission)\b/i, w: -10, label: "complaint or opinion about hiring artists" },
@@ -49,18 +57,38 @@ export const NEGATIVE = [
   { re: /\bnext time (?:i|we)\b|\bwhenever i (?:commission|hire)\b|\bevery time i (?:commission|hire)\b|\bme when i (?:commission|hire)\b/i, w: -8, label: "joke or hypothetical, not a real request" },
   { re: /\bwhat i want for (?:christmas|my birthday|the holidays)\b|\bwish ?list\b|\blist of artists\b|\bif (?:they|he|she|people|ppl) (?:did|asked|would|could)\b|\bi would (?:simply|just)\b/i, w: -8, label: "wishlist or hypothetical" },
   { re: /\b(?:after|once|when) (?:i|we) (?:finish|finished|get|have|save)\b|\bfinish\b[^.!?\n]{0,50}\bfirst\b|\bwe(?:'|’)?ll get there\b|\bone of these days\b/i, w: -5, label: "not ready yet, planning for later" },
-  { re: /https?:\/\/|\b[a-z0-9-]+\.(?:com|net|org|io|co|app)\b/i, w: -4, label: "contains a link" },
   { re: /#commissions?open|#openforcommissions|#artistsonbluesky|#commissionsopen/i, w: -8, label: "commission-advertising hashtag" },
   { re: /\b(?:they|he|she|the company|the brand|the studio|the team)\b[^.!?\n]{0,30}\b(?:decided to|chose to|hired|commissioned)\b/i, w: -5, label: "about someone else's commission" },
   { re: /\bi(?:'|’)?d be down\b|\bi can (?:draw|do|make|design)\b|\bi(?:'|’)?d love to (?:draw|design|do)\b|\bi(?:'|’)?m an? (?:artist|illustrator|designer)\b/i, w: -6, label: "offering their own help" },
   { re: /\bcommission (?:you|them|him|her|your|their|this|that)\b/i, w: -4, label: "talking about a specific artist" },
   { re: /\b(?:can(?:'|’)?t (?:afford|warrant)|cannot afford|someday|one day|wish i could|once the holidays|when i have (?:the )?money)\b/i, w: -3, label: "not ready to hire yet" },
   { re: /\b(?:tutorial|how to draw|speed ?paint|time-?lapse|art tips)\b/i, w: -4, label: "tutorial or process content" },
-  { re: /\b(?:i (?:just )?(?:drew|painted|finished)|here(?:'|’)?s my|my (?:latest|new) (?:art|drawing|piece))\b/i, w: -3, label: "sharing own artwork" }
+  { re: /\b(?:i (?:just )?(?:drew|painted|finished)|here(?:'|’)?s my|my (?:latest|new) (?:art|drawing|piece))\b/i, w: -3, label: "sharing own artwork" },
+  { re: /\btattoo\s+artists?\b/i, w: -10, label: "physical tattoo service, not digital artwork" },
+  { re: /\b(?:designer|artist)\s+(?:jacket|clothes|clothing|fashion|shoes|bag)\b|\b(?:jacket|clothing|fashion item)\b[^.!?\n]{0,30}\bdesigner\b/i, w: -10, label: "looking for a physical product, not a creative service" },
+  { re: /\b(?:spotify|music)\b[^.!?\n]{0,35}\bartist\b|\bartist\b[^.!?\n]{0,35}\b(?:spotify|music to listen)\b/i, w: -10, label: "looking for music, not an artist service" },
+  { re: /\b(?:lmao|lol|haha)\b[^.!?\n]{0,35}\b(?:nobody|no one|anyone)\s+can\b|\bpaid in exposure\b|\banyone\?\s+anyone\?/i, w: -10, label: "joke or sarcastic request" },
+  { re: /\bhere i am\b|\bslots? open\b|\bopen slots\b|\bcommissions? open\b|\b(?:only|just)\s+(?:one|two|three|four|five|\d+)\s+slots?\s+(?:open|available)\b|\bthought about giving it a try\b/i, w: -10, label: "artist offering their own services" },
+  { re: /\b(?:sorted this out|found someone|got someone|the position is filled|project is covered)\b/i, w: -10, label: "request already resolved" },
+  { re: /\blooking for an? illustrator for your book\b|\bas a self-published author\b|\bi share (?:four|some|a few) places\b/i, w: -8, label: "educational post, not a hiring request" },
+  { re: /\bwhenever i make a post looking for an? (?:artist|illustrator|designer)\b|\b(?:is this evil|is this bad)\b[^.!?\n]{0,40}\blooking for an? (?:artist|illustrator|designer)\b/i, w: -8, label: "general discussion about finding artists" },
+  { re: /\b(?:calendar|calendars)\b[\s\S]{0,100}\b(?:links?|recommendations?|share)\b/i, w: -10, label: "asking for product links rather than hiring" },
+  { re: /\b(?:is anyone|anyone) looking for an? (?:artist|illustrator|designer)\b[^.!?\n]{0,100}\b(?:i can|i could|i'm thinking|im thinking|thought about|i'd love to offer)\b/i, w: -12, label: "seller disguising an offer as a buyer question" },
+  { re: /\b(?:i saw your post|saw your post)\b[^.!?\n]{0,100}\b(?:i'd love to|i would love to|happy to share|can share)\b/i, w: -8, label: "reply offering services to another buyer" },
+  { re: /\b(?:vgen|artist) (?:code|invite code)\b|\b(?:vgen|artist) code\b/i, w: -10, label: "seeking an artist-platform invite, not hiring" },
+  { re: /\b(?:prototype|proof of concept)\b[^.!?\n]{0,100}\b(?:eventually|maybe later|at some point)\b|\b(?:eventually|maybe later|at some point)\b[^.!?\n]{0,100}\b(?:involve|bring in|hire|commission)\b/i, w: -6, label: "possible future involvement, not a current hire" },
+  { re: /\b(?:considering|thinking about) commissioning\b[^.!?\n]{0,70}\b(?:undecided|can't decide|cannot decide|choice paralysis|not sure)\b/i, w: -6, label: "undecided about commissioning" },
+  { re: /\bmaybe looking for an? (?:artist|illustrator|designer)\b[^.!?\n]{0,60}\b(?:collab|collaborat)\w*/i, w: -6, label: "tentative collaboration rather than a committed hire" },
+  { re: /\bneed someone to draw (?:this|that)(?:[.!?]|$)/i, w: -3, label: "vague request with no project detail" },
+  { re: /\b(?:i'd|i would) be happy to share\b|\bshare (?:some |my |any )?(?:relevant )?(?:examples|portfolio|work)\b/i, w: -8, label: "offering a portfolio in response to another buyer" },
+  { re: /\b(?:i'm thinking|im thinking|i thought about|i'm considering)\b[^.!?\n]{0,80}\b(?:offering|selling|taking commissions|doing commissions)\b/i, w: -10, label: "artist considering offering their own services" },
 ];
 
 export function detectCategory(t) {
   if (/book cover|cover art|novel cover|cover illustrator/.test(t)) return "Book cover";
+  if (/ui\s*\/\s*ux|\bux\b|user experience|user interface/i.test(t)) return "UI/UX design";
+  if (/\b(?:web developer|website developer|web development|website development|web designer|website design|web design|landing page|web ?site|e-?commerce site)\b/.test(t)) return "Web development";
+  if (/\b(?:app developer|app development|mobile app|booking app|software developer|software development|programmer|saas)\b/.test(t)) return "App and software development";
   if (/\blogo|branding|brand identity/.test(t)) return "Logo and branding";
   if (/graphic design|flyer|poster|banner|business card/.test(t)) return "Graphic design";
   if (/\b(?:oc|ocs|character|fursona|vtuber|pfp|profile picture|avatar|emotes?)\b/.test(t)) return "Character art";

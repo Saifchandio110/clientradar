@@ -1,4 +1,4 @@
-const CATS = ["All categories", "Character art", "Illustration", "Logo and branding", "Book cover", "Graphic design", "Other"];
+const CATS = ["All categories", "Character art", "Illustration", "Logo and branding", "Book cover", "Graphic design", "Web development", "App and software development", "UI/UX design", "Other"];
 const $ = (s) => document.querySelector(s);
 let current = "dashboard";
 
