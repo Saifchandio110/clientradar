@@ -79,7 +79,7 @@ test("training feed limit is clamped and only replies authored by the configured
 test("training examples endpoint requires the admin token and is read-only", async () => {
   const f = installTrainingFetch();
   try {
-    const env = { ADMIN_TOKEN: "test-secret", DB: {}, TRAINING_BSKY_HANDLE: handle };
+    const env = { ADMIN_TOKEN: "test-secret", DB: {}, TRAINING_BSKY_HANDLES: handle };
     const denied = await worker.fetch(new Request("https://clientradar.test/api/training/examples"), env, {});
     assert.equal(denied.status, 401);
     const response = await worker.fetch(new Request("https://clientradar.test/api/training/examples?limit=10", {
