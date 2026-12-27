@@ -1,19 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
-import { fetchTrainingExamples, fetchPostsByUris } from "../src/integrations/bluesky.js";
+import { fetchTrainingExamples, fetchTrainingExamplesForHandles, fetchPostsByUris } from "../src/integrations/bluesky.js";
 
-const handle = "tywlx.bsky.social";
+const handle = "twylx.bsky.social";
 const replyUri = "at://did:plc:saif/app.bsky.feed.post/reply1";
 const parentUri = "at://did:plc:client/app.bsky.feed.post/parent1";
 const rootUri = "at://did:plc:client/app.bsky.feed.post/root1";
 
-function trainingFeed() {
+function trainingFeed(forHandle = handle) {
   return {
     feed: [
       { post: {
         uri: replyUri,
-        author: { handle, displayName: "Saif" },
+        author: { handle: forHandle, displayName: "Training user" },
         record: {
           text: "Hey! I can help with that. What style are you looking for?",
           createdAt: "2026-12-20T12:00:00.000Z",
@@ -88,11 +88,43 @@ test("training examples endpoint requires the admin token and is read-only", asy
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.readOnly, true);
-    assert.equal(body.handle, handle);
+    assert.deepEqual(body.handles, [handle]);
     assert.equal(body.count, 1);
     assert.equal(body.examples[0].parent.text, "Looking for someone to build a portfolio website.");
     assert.ok(f.calls.every((c) => c.method === "GET"));
   } finally { f.restore(); }
+});
+
+
+test("two configured training accounts are combined and each reply keeps its source handle", async () => {
+  const real = globalThis.fetch;
+  const actors = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("getAuthorFeed")) {
+      const actor = url.searchParams.get("actor");
+      actors.push(actor);
+      const feed = trainingFeed(actor);
+      feed.feed[0].post.uri = "at://did:plc:saif/app.bsky.feed.post/" + actor.split(".")[0];
+      return { ok: true, status: 200, json: async () => feed };
+    }
+    if (url.pathname.endsWith("getPosts")) return {
+      ok: true, status: 200, json: async () => ({ posts: [
+        { uri: parentUri, author: { handle: "client.bsky.social" }, record: { text: "Looking for help." } },
+        { uri: rootUri, author: { handle: "client.bsky.social" }, record: { text: "Project context." } }
+      ] })
+    };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  try {
+    const handles = ["@artspaper.bsky.social", "@twylx.bsky.social"];
+    const result = await fetchTrainingExamplesForHandles(handles, 10);
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.handles, ["artspaper.bsky.social", "twylx.bsky.social"]);
+    assert.deepEqual(actors.sort(), ["artspaper.bsky.social", "twylx.bsky.social"]);
+    assert.equal(result.examples.length, 2);
+    assert.deepEqual(result.examples.map((x) => x.sourceHandle).sort(), ["artspaper.bsky.social", "twylx.bsky.social"]);
+  } finally { globalThis.fetch = real; }
 });
 
 test("public post context is fetched in batches of at most 25 URIs", async () => {
