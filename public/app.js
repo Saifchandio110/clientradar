@@ -88,7 +88,7 @@ async function generateReply(id, button, box, postUrl) {
       h("textarea", { class: "reply-editor", rows: "4" }, result.suggestion),
       h("div", { class: "muted" }, "Review or edit this reply before posting. Only your approval sends it from @fabianadraws.bsky.social."),
       h("div", { class: "actions" },
-        h("button", { class: "btn", onclick: async () => {
+        h("button", { class: "btn approve-reply", onclick: async () => {
           const editor = output.querySelector("textarea");
           const approvedText = editor ? editor.value.trim() : "";
           if (!approvedText) { msg("Reply cannot be empty."); return; }
