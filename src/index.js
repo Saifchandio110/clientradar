@@ -4,7 +4,7 @@ import { handlePush } from "./push.js";
 import { registerDevice, handleAdmin } from "./devices.js";
 import { checkCapabilities } from "./capabilities.js";
 import { DEFAULT_TRAINING_HANDLES, fetchTrainingExamplesForHandles } from "./integrations/bluesky.js";
-import { saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples } from "./training.js";
+import { saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples, pruneUnavailableTrainingParents } from "./training.js";
 
 const UPSERT = "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
 
@@ -188,10 +188,11 @@ export default {
         const limit = Number.isFinite(requested) ? Math.max(1, Math.min(50, Math.floor(requested))) : 50;
         const training = await fetchTrainingExamplesForHandles(handles, limit);
         if (!training.ok) return json({ error: "Could not read public training examples.", detail: training.error, sourceErrors: training.sourceErrors || [] }, 502);
+        const pruned = await pruneUnavailableTrainingParents(env.DB);
         const saved = await saveTrainingExamples(env.DB, training.examples);
         const profile = await getTrainingStyleProfile(env.DB);
         const total = await countTrainingExamples(env.DB);
-        return json({ ok: true, handles: handles, fetched: saved.fetched, inserted: saved.inserted, total: total, contextError: training.contextError, sourceErrors: training.sourceErrors, profile: profile });
+        return json({ ok: true, handles: handles, fetched: saved.fetched, inserted: saved.inserted, pruned: pruned.deleted, total: total, contextError: training.contextError, sourceErrors: training.sourceErrors, profile: profile });
       }
       if (path === "/api/training/stored" && request.method === "GET") {
         const requested = Number(url.searchParams.get("limit") || 50);
