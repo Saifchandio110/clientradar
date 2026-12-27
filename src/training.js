@@ -1,3 +1,5 @@
+import { fetchPostsByUris } from "./integrations/bluesky.js";
+
 function words(text) {
   return String(text || "").trim().split(/\s+/).filter(Boolean);
 }
@@ -53,4 +55,25 @@ export async function getTrainingStyleProfile(db) {
 export async function countTrainingExamples(db) {
   const row = await db.prepare("SELECT COUNT(*) AS count FROM training_examples").first();
   return Number(row && row.count || 0);
+}
+
+
+// Remove previously stored examples whose direct parent post is no longer available.
+// A failed AppView lookup is treated as an error, never as evidence of deletion.
+export async function pruneUnavailableTrainingParents(db, fetchImpl) {
+  const { results } = await db.prepare("SELECT uri, parent_uri FROM training_examples").all();
+  const rows = results || [];
+  const parentUris = [...new Set(rows.map((row) => row.parent_uri).filter((uri) => typeof uri === "string" && uri.startsWith("at://")))];
+  const available = new Set();
+  for (let i = 0; i < parentUris.length; i += 100) {
+    const checked = await fetchPostsByUris(parentUris.slice(i, i + 100), fetchImpl);
+    if (!checked.ok) throw new Error("Could not verify stored training parents: " + (checked.error || "lookup failed"));
+    for (const post of checked.posts || []) available.add(post.uri);
+  }
+  const staleUris = rows.filter((row) => !row.parent_uri || !available.has(row.parent_uri)).map((row) => row.uri);
+  for (let i = 0; i < staleUris.length; i += 100) {
+    const statements = staleUris.slice(i, i + 100).map((uri) => db.prepare("DELETE FROM training_examples WHERE uri = ?").bind(uri));
+    if (statements.length) await db.batch(statements);
+  }
+  return { checked: rows.length, deleted: staleUris.length };
 }
