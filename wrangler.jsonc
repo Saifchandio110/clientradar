@@ -3,6 +3,7 @@
   "keep_vars": true,
   "triggers": { "crons": ["*/3 * * * *"] },
   "main": "src/index.js",
+  "ai": { "binding": "AI", "remote": true },
   "compatibility_date": "2026-10-29",
   "assets": {
     "directory": "./public",

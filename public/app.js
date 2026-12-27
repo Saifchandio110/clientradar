@@ -76,7 +76,38 @@ async function removePost(id) {
   } catch (e) { msg(e.message); }
 }
 
+async function generateReply(id, button, box, postUrl) {
+  button.disabled = true;
+  button.textContent = "Generating…";
+  box.classList.remove("hidden");
+  box.textContent = "Writing a reply based on this post and the saved style examples…";
+  try {
+    const result = await api("/api/posts/" + id + "/suggest-reply", { method: "POST" });
+    const output = h("div", { class: "reply-draft" },
+      h("strong", {}, "AI suggested reply"),
+      h("p", { class: "text" }, result.suggestion),
+      h("div", { class: "muted" }, "Draft only · " + result.samplesUsed + " style examples used · Nothing is posted automatically."),
+      h("div", { class: "actions" },
+        h("button", { class: "btn", onclick: async () => {
+          try { await navigator.clipboard.writeText(result.suggestion); button.textContent = "Copied"; }
+          catch (e) { msg("Clipboard unavailable. Select and copy the suggested text."); }
+        } }, "Copy reply"),
+        postUrl ? h("a", { href: postUrl, target: "_blank", rel: "noopener noreferrer" }, "Open post to reply") : null,
+        h("button", { class: "alt", onclick: () => generateReply(id, button, box, postUrl) }, "Regenerate")
+      )
+    );
+    box.replaceChildren(output);
+  } catch (e) {
+    box.textContent = "Could not generate a suggestion: " + e.message;
+  } finally {
+    button.disabled = false;
+    if (button.textContent === "Generating…") button.textContent = "Generate reply";
+  }
+}
+
 function card(p) {
+  const suggestionBox = h("div", { class: "reply-suggestion hidden" });
+  const suggestButton = h("button", { class: "alt", onclick: () => generateReply(p.id, suggestButton, suggestionBox, p.url) }, "Generate reply");
   return h("div", { class: "card i-" + p.intent + (p.is_read ? "" : " unread") },
     h("div", { class: "row" }, h("strong", {}, p.author_name || p.author_handle), h("span", { class: "handle" }, "@" + p.author_handle)),
     h("div", { class: "row" },
@@ -89,7 +120,9 @@ function card(p) {
       p.url ? h("a", { href: p.url, target: "_blank", rel: "noopener noreferrer" }, "Open original post") : "",
       h("button", { class: "alt", onclick: () => patch(p.id, { is_saved: !p.is_saved }) }, p.is_saved ? "Unsave" : "Save"),
       h("button", { class: "alt", onclick: () => patch(p.id, { is_read: !p.is_read }) }, p.is_read ? "Mark unread" : "Mark read"),
-      h("button", { class: "alt danger", onclick: () => removePost(p.id) }, "Delete")));
+      suggestButton,
+      h("button", { class: "alt danger", onclick: () => removePost(p.id) }, "Delete")),
+    suggestionBox);
 }
 
 async function loadFeed() {
