@@ -32,8 +32,7 @@ function safeEqual(a, b) {
 async function checkAdmin(request, env) {
   if (!env.ADMIN_TOKEN) return json({ error: "Server is missing secret: ADMIN_TOKEN" }, 500);
   if (!env.DB) return json({ error: "Database binding DB is missing." }, 500);
-  const token = request.headers.get("x-admin-token") || "";
-  if (!safeEqual(token, env.ADMIN_TOKEN)) return json({ error: "Wrong admin token." }, 401);
+  if (!(await isAdminAuthenticated(request, env))) return json({ error: "Login required." }, 401);
   return null;
 }
 
