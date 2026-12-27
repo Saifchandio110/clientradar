@@ -122,7 +122,7 @@ test("training sync endpoint is admin-protected and persists public examples onl
     }), env, {});
     assert.equal(response.status, 200);
     const body = await response.json();
-    assert.deepEqual(body.handles, ["artspaper.bsky.social", "twylx.bsky.social"]);
+    assert.deepEqual(body.handles, ["artspaper.bsky.social", "twylx.bsky.social", "fabianadraws.bsky.social"]);
     assert.equal(body.inserted, 1);
     assert.equal(body.total, 1);
     assert.equal(body.profile.sampleCount, 1);

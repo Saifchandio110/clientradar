@@ -1,4 +1,4 @@
-import { fetchPostsByUris } from "./integrations/bluesky.js";
+import { fetchPostsByUris, fetchTrainingExamplesForHandles } from "./integrations/bluesky.js";
 
 function words(text) {
   return String(text || "").trim().split(/\s+/).filter(Boolean);
@@ -45,6 +45,23 @@ export async function saveTrainingExamples(db, examples, now) {
   const results = await db.batch(statements);
   const inserted = results.reduce((n, r) => n + Number(r && r.meta && r.meta.changes || 0), 0);
   return { fetched: rows.length, inserted: inserted };
+}
+
+// Periodic, approval-free collection for cron. URI primary keys make repeat scans idempotent.
+export async function syncTrainingExamples(db, handles, limit, now) {
+  const training = await fetchTrainingExamplesForHandles(handles, limit || 50);
+  if (!training.ok) return { ok: false, error: training.error || "Training feed sync failed.", sourceErrors: training.sourceErrors || [] };
+  const saved = await saveTrainingExamples(db, training.examples, now);
+  const total = await countTrainingExamples(db);
+  return {
+    ok: true,
+    handles: training.handles || handles,
+    fetched: saved.fetched,
+    inserted: saved.inserted,
+    total,
+    sourceErrors: training.sourceErrors || [],
+    filteredMissingParents: training.filteredMissingParents || 0
+  };
 }
 
 export async function getTrainingStyleProfile(db) {

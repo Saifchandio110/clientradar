@@ -88,7 +88,7 @@ test("training examples endpoint requires the admin token and is read-only", asy
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.readOnly, true);
-    assert.deepEqual(body.handles, [handle]);
+    assert.deepEqual(body.handles, [handle, "fabianadraws.bsky.social"]);
     assert.equal(body.count, 1);
     assert.equal(body.examples[0].parent.text, "Looking for someone to build a portfolio website.");
     assert.ok(f.calls.every((c) => c.method === "GET"));
