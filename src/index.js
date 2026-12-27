@@ -260,7 +260,7 @@ export default {
       }
       if (path === "/api/stats" && request.method === "GET") return json(await stats(env));
       if (path === "/api/posts" && request.method === "GET") return json({ posts: await listPosts(env, url) });
-      const suggestionMatch = /^\\/api\\/posts\\/(\\d+)\\/suggest-reply$/.exec(path);
+      const suggestionMatch = /^\/api\/posts\/(\d+)\/suggest-reply$/.exec(path);
       if (suggestionMatch && request.method === "POST") return await generateReplySuggestion(env, Number(suggestionMatch[1]));
 
       if (path === "/api/posts/mark-all-read" && request.method === "POST") {
