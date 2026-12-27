@@ -35,3 +35,24 @@ test("admin login rejects wrong password and logout clears the session cookie", 
   const logout = await handleAdmin(new Request("https://clientradar.test/api/admin/logout", { method: "POST" }), env, "/api/admin/logout");
   assert.match(logout.headers.get("set-cookie"), /Max-Age=0/);
 });
+
+
+test("main app admin token remains valid when a separate panel password is configured", async () => {
+  const env = { ADMIN_TOKEN: "app-secret", PANEL_PASSWORD: "panel-secret", DB: makeDb() };
+  const appRequest = new Request("https://clientradar.test/api/stats", {
+    headers: { "x-admin-token": "app-secret" }
+  });
+  assert.equal(await isAdminAuthenticated(appRequest, env), true);
+
+  const wrongAppToken = new Request("https://clientradar.test/api/stats", {
+    headers: { "x-admin-token": "panel-secret" }
+  });
+  assert.equal(await isAdminAuthenticated(wrongAppToken, env), false);
+
+  const panelLogin = await handleAdmin(new Request("https://clientradar.test/api/admin/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password: "panel-secret" })
+  }), env, "/api/admin/login");
+  assert.equal(panelLogin.status, 200);
+});
