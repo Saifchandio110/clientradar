@@ -21,6 +21,54 @@ function safeEqual(a, b) {
   return d === 0;
 }
 
+
+const SESSION_COOKIE = "cr_admin_session";
+const SESSION_MAX_AGE = 365 * 24 * 60 * 60;
+
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replaceAll("+", "-").replaceAll("/", "_");
+}
+function fromBase64url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+}
+async function signSession(payload, secret) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload))));
+}
+async function validSession(request, secret) {
+  const cookie = request.headers.get("Cookie") || "";
+  const entry = cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(SESSION_COOKIE + "="));
+  if (!entry) return false;
+  const token = entry.slice(SESSION_COOKIE.length + 1);
+  const pieces = token.split(".");
+  if (pieces.length !== 2) return false;
+  try {
+    const payload = new TextDecoder().decode(fromBase64url(pieces[0]));
+    const data = JSON.parse(payload);
+    if (!data || !Number.isFinite(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return false;
+    const expected = await signSession(pieces[0], secret);
+    return safeEqual(pieces[1], expected);
+  } catch (e) { return false; }
+}
+export async function isAdminAuthenticated(request, env) {
+  const secret = env.PANEL_PASSWORD || env.ADMIN_TOKEN;
+  if (!secret) return false;
+  if (await validSession(request, secret)) return true;
+  const given = request.headers.get("x-panel-token") || request.headers.get("x-admin-token") || "";
+  return safeEqual(given, secret);
+}
+function sessionCookie(value, maxAge) {
+  return SESSION_COOKIE + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
+}
+async function createSessionCookie(secret) {
+  const payload = base64url(new TextEncoder().encode(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE })));
+  return sessionCookie(payload + "." + await signSession(payload, secret), SESSION_MAX_AGE);
+}
+
 function clean(v, max) {
   if (typeof v !== "string") return "";
   return v.replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, max);
@@ -88,20 +136,51 @@ async function listDevices(env) {
   return { total: results.length, active_now: live, active_24h: day, active_7d: week, devices: results };
 }
 
-// Admin panel API. Uses its own password (PANEL_PASSWORD secret) and falls back to ADMIN_TOKEN if that is not set.
+// Admin panel API. Sessions are signed, HttpOnly cookies scoped to this device/browser.
 export async function handleAdmin(request, env, path) {
   if (!env.DB) return json({ error: "Database binding DB is missing." }, 500);
   const secret = env.PANEL_PASSWORD || env.ADMIN_TOKEN;
   if (!secret) return json({ error: "Server is missing secret: ADMIN_TOKEN" }, 500);
-  const given = request.headers.get("x-panel-token") || "";
-  if (!safeEqual(given, secret)) {
-    await new Promise((r) => setTimeout(r, 800)); // slows down password guessing
-    return json({ error: "Wrong admin password." }, 401);
+
+  if (path === "/api/admin/login" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch (e) { return json({ error: "Invalid JSON." }, 400); }
+    const password = typeof (body && body.password) === "string" ? body.password : "";
+    if (!safeEqual(password, secret)) {
+      await new Promise((r) => setTimeout(r, 800));
+      return json({ error: "Wrong admin password." }, 401);
+    }
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": await createSessionCookie(secret)
+    }});
+  }
+
+  if (path === "/api/admin/logout" && request.method === "POST") {
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "set-cookie": sessionCookie("", 0)
+    }});
+  }
+
+  if (path === "/api/admin/session" && request.method === "GET") {
+    return await isAdminAuthenticated(request, env)
+      ? json({ ok: true })
+      : json({ error: "Login required." }, 401);
+  }
+
+  if (!(await isAdminAuthenticated(request, env))) {
+    await new Promise((r) => setTimeout(r, 800));
+    return json({ error: "Login required." }, 401);
   }
 
   if (path === "/api/admin/devices" && request.method === "GET") return json(await listDevices(env));
 
-  const m = /^\/api\/admin\/devices\/([A-Za-z0-9-]{16,64})$/.exec(path);
+  const prefix = "/api/admin/devices/";
+  const deviceId = path.startsWith(prefix) ? path.slice(prefix.length) : "";
+  const m = /^[A-Za-z0-9-]{16,64}$/.test(deviceId) ? [deviceId, deviceId] : null;
   if (m && request.method === "PATCH") {
     let b;
     try { b = await request.json(); } catch (e) { return json({ error: "Invalid JSON." }, 400); }

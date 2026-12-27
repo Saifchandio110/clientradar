@@ -1,7 +1,7 @@
 import { runScan } from "./guarded-scan.js";
 import { DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE } from "./scoring.js";
 import { handlePush } from "./push.js";
-import { registerDevice, handleAdmin } from "./devices.js";
+import { registerDevice, handleAdmin, isAdminAuthenticated } from "./devices.js";
 import { checkCapabilities } from "./capabilities.js";
 import { DEFAULT_TRAINING_HANDLES, fetchTrainingExamplesForHandles } from "./integrations/bluesky.js";
 import { saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples, pruneUnavailableTrainingParents } from "./training.js";
@@ -29,11 +29,10 @@ function safeEqual(a, b) {
   return d === 0;
 }
 
-function checkAdmin(request, env) {
+async function checkAdmin(request, env) {
   if (!env.ADMIN_TOKEN) return json({ error: "Server is missing secret: ADMIN_TOKEN" }, 500);
   if (!env.DB) return json({ error: "Database binding DB is missing." }, 500);
-  const token = request.headers.get("x-admin-token") || "";
-  if (!safeEqual(token, env.ADMIN_TOKEN)) return json({ error: "Wrong admin token." }, 401);
+  if (!(await isAdminAuthenticated(request, env))) return json({ error: "Login required." }, 401);
   return null;
 }
 
@@ -162,7 +161,7 @@ export default {
       // Admin panel has its own login, so it is handled before the normal app token check.
       if (path.startsWith("/api/admin/")) return await handleAdmin(request, env, path);
 
-      const denied = checkAdmin(request, env);
+      const denied = await checkAdmin(request, env);
       if (denied) return denied;
 
       if (path === "/api/device/ping" && request.method === "POST") return await registerDevice(request, env);

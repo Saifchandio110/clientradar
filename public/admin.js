@@ -34,10 +34,15 @@ function place(d) {
 
 async function api(path, opts) {
   const o = opts || {};
-  const pw = sessionStorage.getItem("cr_panel_pw") || "";
-  const headers = { "x-panel-token": pw, "x-admin-token": pw };
+  const headers = {};
   if (o.body) headers["content-type"] = "application/json";
-  const res = await fetch(path, { method: o.method || "GET", headers, body: o.body ? JSON.stringify(o.body) : undefined });
+  const res = await fetch(path, {
+    method: o.method || "GET",
+    headers,
+    credentials: "same-origin",
+    cache: "no-store",
+    body: o.body ? JSON.stringify(o.body) : undefined
+  });
   let data = null;
   try { data = await res.json(); } catch (e) {}
   if (!res.ok) throw new Error((data && (data.error || data.detail)) || "HTTP " + res.status);
@@ -135,7 +140,7 @@ async function load() {
     if (!timer) timer = setInterval(() => { if (activeView === "devices") loadDevices().catch(e => msg(e.message)); }, 30000);
   } catch (e) {
     msg(e.message);
-    if (/password|token/i.test(e.message)) logout(true);
+    if (/password|token|login required/i.test(e.message)) logout(true);
   }
 }
 
@@ -174,7 +179,7 @@ function showView(view) {
   load();
 }
 function logout(keepMsg) {
-  sessionStorage.removeItem("cr_panel_pw");
+  fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
   if (timer) { clearInterval(timer); timer = null; }
   $("#panel").classList.add("hidden");
   $("#login").classList.remove("hidden");
@@ -182,12 +187,20 @@ function logout(keepMsg) {
   if (keepMsg !== true) msg("");
 }
 
-$("#login-btn").addEventListener("click", () => {
-  const pw = $("#pw").value.trim();
+$("#login-btn").addEventListener("click", async () => {
+  const pw = $("#pw").value;
   if (!pw) { msg("Type the admin password first."); return; }
-  sessionStorage.setItem("cr_panel_pw", pw);
   msg("Checking…");
-  load();
+  $("#login-btn").disabled = true;
+  try {
+    await api("/api/admin/login", { method: "POST", body: { password: pw } });
+    $("#pw").value = "";
+    await load();
+  } catch (e) {
+    msg(e.message);
+  } finally {
+    $("#login-btn").disabled = false;
+  }
 });
 $("#pw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#login-btn").click(); });
 $("#refresh").addEventListener("click", load);
@@ -212,4 +225,4 @@ $("#training-search").addEventListener("input", () => {
   trainingSearchTimer = setTimeout(() => loadTraining().catch(e => $("#training-status").textContent = e.message), 300);
 });
 
-if (sessionStorage.getItem("cr_panel_pw")) load();
+api("/api/admin/session").then(() => load()).catch(() => { $("#panel").classList.add("hidden"); $("#login").classList.remove("hidden"); });
