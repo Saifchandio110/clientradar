@@ -179,7 +179,7 @@ function showView(view) {
   load();
 }
 function logout(keepMsg) {
-  sessionStorage.removeItem("cr_panel_pw");
+  fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
   if (timer) { clearInterval(timer); timer = null; }
   $("#panel").classList.add("hidden");
   $("#login").classList.remove("hidden");
