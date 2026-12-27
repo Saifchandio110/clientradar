@@ -145,3 +145,24 @@ test("public post context is fetched in batches of at most 25 URIs", async () =>
   assert.equal(result.posts.length, 51);
   assert.deepEqual(calls.map((u) => u.searchParams.getAll("uris").length), [25, 25, 1]);
 });
+
+
+test("training replies with deleted or unavailable direct parents are excluded", async () => {
+  const real = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("getAuthorFeed")) return { ok: true, status: 200, json: async () => ({ feed: [
+      { post: { uri: replyUri, author: { handle }, record: { text: "Reply whose parent was deleted", reply: { parent: { uri: parentUri }, root: { uri: rootUri } } } } }
+    ] }) };
+    if (url.pathname.endsWith("getPosts")) return { ok: true, status: 200, json: async () => ({ posts: [
+      { uri: rootUri, author: { handle: "client.bsky.social" }, record: { text: "Root still exists" } }
+    ] }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  try {
+    const result = await fetchTrainingExamples(handle, 10);
+    assert.equal(result.ok, true);
+    assert.equal(result.examples.length, 0);
+    assert.equal(result.filteredMissingParents, 1);
+  } finally { globalThis.fetch = real; }
+});
