@@ -4,71 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0f1c27">
+<meta name="theme-color" content="#000000">
 <title>ClientRadar Admin</title>
 <link rel="stylesheet" href="styles.css">
 <style>
   body { padding-bottom: 32px; }
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
-  .tile b { display: block; font-size: 32px; line-height: 1.15; color: #fff; letter-spacing: -.5px; }
-  .tile.hero { grid-column: 1 / -1; background: var(--deep); }
-  .tile.hero b { font-size: 56px; color: var(--amber); }
-  .tile span { color: var(--muted); font-size: 14px; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
-  .dot.on { background: var(--teal); }
-  .line { color: var(--muted); font-size: 14px; margin: 2px 0; }
-  .line strong { color: var(--text); font-weight: 600; }
-  .hidden { display: none !important; }
-  .admin-tabs button { flex: 1; }
-  .training-source-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
-  .training-source-tabs button { min-width: 0; }
-  .training-reply { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .context { border-left: 2px solid var(--line); padding-left: 10px; color: var(--muted); margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .metric-row { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid var(--line); }
+  .tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+  .tile { min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .tile b { display:block; font-size:28px; line-height:1.2; color:var(--text); }
+  .tile span { color:var(--muted); font-size:13px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); margin-right:7px; }
+  .dot.on { background:#b9aeb1; }
+  .line { color:var(--muted); font-size:13px; margin:3px 0; }
+  .line strong { color:var(--text); font-weight:600; }
+  .hidden { display:none !important; }
+  .admin-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+  .admin-tabs button { flex:1; }
+  .training-source-tabs { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0; }
+  .training-source-tabs button { min-width:0; }
+  .training-reply { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .context { border-left:2px solid var(--line); padding-left:10px; color:var(--muted); margin:10px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .metric-row { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); }
   .metric-row:last-child { border-bottom:0; }
-</style>
-<style>
-.admin-header { padding-left:max(22px,calc((100vw - 1120px)/2)); }
-.admin-header .brand-caption { padding-left:42px; }
-.admin-section-heading { margin:22px 0 14px; }
-.admin-section-heading h2 { margin:6px 0 4px; font-size:22px; }
-.admin-tabs { display:grid!important; grid-template-columns:1fr 1fr auto auto; gap:7px!important; }
-.admin-tabs button { min-width:0; }
-#panel > .view-heading { margin-bottom:18px; }
-#tiles,.tiles { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
-.tile { min-height:105px; padding:18px!important; background:#090708!important; border:1px solid #2b2023!important; border-radius:13px!important; }
-.tile.hero { grid-column:span 2!important; background:#10090b!important; border-color:rgba(143,24,43,.34)!important; }
-.tile.hero b { color:#bd5263!important; }
-#list,#training-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-#list > .card,#training-list > .card { margin:0; }
-#training-profile { margin:0 0 14px; }
-#training-view > .card:first-of-type { padding:22px; }
-#training-search { margin-top:12px; }
-#login { width:min(460px,100%); margin:9vh auto 0; padding:30px; }
-#login h2 { margin:7px 0 5px; font-size:26px; }
-#login .btn { width:100%; margin-top:16px; }
-@media(max-width:760px) {
- .admin-header { padding:12px 16px; }
- #panel > .view-heading h2 { font-size:24px; }
- .admin-tabs { grid-template-columns:1fr 1fr!important; }
- #tiles,.tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
- .tile.hero { grid-column:1/-1!important; }
- #list,#training-list { grid-template-columns:1fr; }
- #login { margin-top:6vh; padding:22px; }
-}
+  .admin-section-heading { margin:22px 0 14px; }
+  .admin-section-heading h2 { margin:0 0 5px; font-size:20px; }
+  #list,#training-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  #list > .card,#training-list > .card { margin:0; }
+  #login { width:min(440px,100%); margin:9vh auto 0; padding:26px; }
+  #login .btn { width:100%; margin-top:14px; }
+  @media(max-width:760px) {
+    .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #list,#training-list { grid-template-columns:1fr; }
+    #login { margin-top:6vh; }
+  }
 </style>
 </head>
 <body>
 <header class="app-header admin-header">
-  <div class="brand-lockup"><h1>ClientRadar</h1><span class="brand-caption">CONTROL ROOM</span></div>
-  <div class="header-meta"><span class="badge high">ADMIN CONSOLE</span></div>
+  <div class="brand-lockup"><h1>ClientRadar</h1></div>
 </header>
 <main>
   <p id="msg" class="muted"></p>
 
   <section id="login" class="card admin-login">
-    <span class="eyebrow">RESTRICTED ACCESS</span><h2>Welcome back</h2><p class="muted">Sign in to manage devices and review the learning dataset.</p>
+    <h2>Admin login</h2>
+    <p class="muted">Sign in to manage devices and review training data.</p>
     <label for="pw">Admin password</label>
     <input id="pw" type="password" autocomplete="off">
     <button id="login-btn" class="btn">Log in</button>
@@ -76,32 +56,32 @@
   </section>
 
   <section id="panel" class="hidden">
-    <div class="view-heading"><div><span class="eyebrow">SYSTEM MANAGEMENT</span><h2>Admin control room</h2><p>Monitor active devices and inspect the style-training data.</p></div><span class="section-mark">PRIVATE AREA</span></div>
-    <div class="actions admin-tabs" style="margin:0 0 16px">
+    <div class="view-heading"><div><h2>Admin</h2><p>Manage connected devices and review the learning data.</p></div></div>
+    <div class="admin-tabs">
       <button id="devices-tab" class="btn">Devices</button>
       <button id="training-tab" class="alt">Training data</button>
       <button id="refresh" class="alt">Refresh</button>
       <button id="logout" class="alt">Log out</button>
     </div>
     <section id="devices-view">
-      <div class="admin-section-heading"><span class="eyebrow">CONNECTED CLIENTS</span><h2>Device activity</h2></div>
+      <div class="admin-section-heading"><h2>Devices</h2></div>
       <div id="tiles" class="tiles"></div>
       <div id="list"></div>
     </section>
     <section id="training-view" class="hidden">
-      <div class="admin-section-heading"><span class="eyebrow">STYLE INTELLIGENCE</span><h2>Training library</h2><p class="muted">Browse saved public examples and the combined writing profile.</p></div>
+      <div class="admin-section-heading"><h2>Training data</h2><p class="muted">Saved public replies and the combined writing profile.</p></div>
       <div class="card">
         <div class="row" style="justify-content:space-between">
           <h2>Training examples</h2>
           <button id="sync-training" class="btn">Sync training</button>
         </div>
-        <p class="muted">Choose an account below to read only its public replies. Sync fetches new examples from both read-only accounts and saves them to D1; it does not post anything.</p>
+        <p class="muted">Sync fetches new public examples from both read-only accounts and saves them to D1. It does not post anything.</p>
         <div class="training-source-tabs" role="group" aria-label="Training account">
           <button id="source-twylx" class="btn" aria-pressed="true">@twylx replies</button>
           <button id="source-artspaper" class="alt" aria-pressed="false">@artspaper replies</button>
         </div>
         <div id="training-status" class="muted"></div>
-        <input id="training-search" type="search" placeholder="Search this account's replies or context">
+        <input id="training-search" type="search" placeholder="Search replies or context">
       </div>
       <div id="training-tiles" class="tiles"></div>
       <div id="training-profile" class="card"></div>
