@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 let timer = null;
 let activeView = "devices";
 let trainingSearchTimer = null;
+let trainingSource = "twylx.bsky.social";
 
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -73,7 +74,7 @@ async function loadDevices() {
 async function loadTraining() {
   $("#training-status").textContent = "Loading saved training examples…";
   const params = new URLSearchParams({ limit: "100" });
-  const source = $("#training-source").value;
+  const source = trainingSource;
   const q = $("#training-search").value.trim();
   if (source) params.set("source", source);
   if (q) params.set("q", q);
@@ -86,11 +87,12 @@ async function loadTraining() {
     const row = counts.find((x) => x.sourceHandle === handle);
     return row ? row.count : 0;
   };
+  const selectedLabel = trainingSource === "twylx.bsky.social" ? "@twylx" : "@artspaper";
   $("#training-tiles").replaceChildren(
-    tile(data.count, "Matching saved examples", true),
-    tile(sourceCount("artspaper.bsky.social"), "@artspaper examples"),
-    tile(sourceCount("twylx.bsky.social"), "@twylx examples"),
-    tile(profileData.count || 0, "Total examples in style profile"));
+    tile(data.count, "Matching " + selectedLabel + " replies", true),
+    tile(sourceCount(trainingSource), selectedLabel + " saved replies"),
+    tile(sourceCount(trainingSource === "twylx.bsky.social" ? "artspaper.bsky.social" : "twylx.bsky.social"), "Other account replies"),
+    tile(profileData.count || 0, "Combined style-profile samples"));
   const p = profileData.profile || {};
   const signals = p.signals || {};
   $("#training-profile").replaceChildren(
@@ -107,7 +109,7 @@ async function loadTraining() {
     h("div", { class: "muted" }, p.generatedAt ? "Profile calculated: " + ago(p.generatedAt) : "No profile data yet."));
   const rows = data.examples || [];
   $("#training-list").replaceChildren(...(rows.length ? rows.map(trainingCard) : [h("div", { class: "card muted" }, "No saved examples match these filters. Use Sync training to collect public replies.")]));
-  $("#training-status").textContent = "Showing " + rows.length + " saved examples · " + data.count + " match the current filters. Latest 100 maximum.";
+  $("#training-status").textContent = "Showing " + rows.length + " replies from " + selectedLabel + " · " + data.count + " match your search. Latest 100 maximum.";
 }
 function percent(v) { return Math.round((Number(v) || 0) * 100) + "%"; }
 function metric(label, value) { return h("div", { class: "metric-row" }, h("span", {}, label), h("strong", {}, value == null ? "—" : String(value))); }
@@ -193,7 +195,18 @@ $("#logout").addEventListener("click", () => logout());
 $("#devices-tab").addEventListener("click", () => showView("devices"));
 $("#training-tab").addEventListener("click", () => showView("training"));
 $("#sync-training").addEventListener("click", syncTraining);
-$("#training-source").addEventListener("change", () => loadTraining().catch(e => $("#training-status").textContent = e.message));
+function chooseTrainingSource(source) {
+  trainingSource = source;
+  const twylx = source === "twylx.bsky.social";
+  $("#source-twylx").className = twylx ? "btn" : "alt";
+  $("#source-artspaper").className = twylx ? "alt" : "btn";
+  $("#source-twylx").setAttribute("aria-pressed", String(twylx));
+  $("#source-artspaper").setAttribute("aria-pressed", String(!twylx));
+  $("#training-search").value = "";
+  loadTraining().catch(e => $("#training-status").textContent = e.message);
+}
+$("#source-twylx").addEventListener("click", () => chooseTrainingSource("twylx.bsky.social"));
+$("#source-artspaper").addEventListener("click", () => chooseTrainingSource("artspaper.bsky.social"));
 $("#training-search").addEventListener("input", () => {
   clearTimeout(trainingSearchTimer);
   trainingSearchTimer = setTimeout(() => loadTraining().catch(e => $("#training-status").textContent = e.message), 300);
