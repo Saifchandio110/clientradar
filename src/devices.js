@@ -21,6 +21,54 @@ function safeEqual(a, b) {
   return d === 0;
 }
 
+
+const SESSION_COOKIE = "cr_admin_session";
+const SESSION_MAX_AGE = 30 * 24 * 60 * 60;
+
+function base64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+function fromBase64url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+}
+async function signSession(payload, secret) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload))));
+}
+async function validSession(request, secret) {
+  const cookie = request.headers.get("Cookie") || "";
+  const entry = cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(SESSION_COOKIE + "="));
+  if (!entry) return false;
+  const token = entry.slice(SESSION_COOKIE.length + 1);
+  const pieces = token.split(".");
+  if (pieces.length !== 2) return false;
+  try {
+    const payload = new TextDecoder().decode(fromBase64url(pieces[0]));
+    const data = JSON.parse(payload);
+    if (!data || !Number.isFinite(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return false;
+    const expected = await signSession(pieces[0], secret);
+    return safeEqual(pieces[1], expected);
+  } catch (e) { return false; }
+}
+async function isAdminAuthenticated(request, env) {
+  const secret = env.PANEL_PASSWORD || env.ADMIN_TOKEN;
+  if (!secret) return false;
+  if (await validSession(request, secret)) return true;
+  const given = request.headers.get("x-panel-token") || request.headers.get("x-admin-token") || "";
+  return safeEqual(given, secret);
+}
+function sessionCookie(value, maxAge) {
+  return SESSION_COOKIE + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
+}
+async function createSessionCookie(secret) {
+  const payload = base64url(new TextEncoder().encode(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE })));
+  return sessionCookie(payload + "." + await signSession(payload, secret), SESSION_MAX_AGE);
+}
+
 function clean(v, max) {
   if (typeof v !== "string") return "";
   return v.replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, max);
