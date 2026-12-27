@@ -147,9 +147,17 @@ async function publishPostReply(env, id, request) {
   }
   const postedAt = new Date().toISOString();
   await env.DB.prepare("UPDATE posted_replies SET reply_uri = ?, posted_at = ?, status = 'posted' WHERE post_id = ?").bind(result.uri, postedAt, id).run();
-  return json({ ok: true, replyUri: result.uri, replyUrl: "https://bsky.app/profile/" + result.handle + "/post/" + result.uri.split("/").pop(), postedAt, handle: result.handle });
+  // Store the exact text that was approved and published as a future style example.
+  let learned = false;
+  try {
+    await env.DB.prepare("INSERT OR IGNORE INTO training_examples (uri, reply_text, created_at, parent_uri, parent_text, parent_author_handle, root_uri, root_text, root_author_handle, collected_at, source_handle) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(result.uri, text, postedAt, post.uri, post.text || null, post.author_handle || null, post.uri, post.text || null, post.author_handle || null, postedAt, result.handle).run();
+    learned = true;
+  } catch (e) {}
+  return json({ ok: true, replyUri: result.uri, replyUrl: "https://bsky.app/profile/" + result.handle + "/post/" + result.uri.split("/").pop(), postedAt, handle: result.handle, learned });
 }
-\nasync function deletePost(env, id) {
+
+async function deletePost(env, id) {
   const db = env.DB;
   const row = await db.prepare("SELECT uri FROM posts WHERE id = ?").bind(id).first();
   if (!row) return json({ ok: true, deleted: 0 });
