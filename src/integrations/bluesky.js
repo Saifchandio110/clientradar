@@ -68,20 +68,26 @@ export async function fetchTrainingExamplesForHandles(handles, limit, fetchImpl)
   if (!successful.length) return { ok: false, status: feeds[0] && feeds[0].status || 502, error: "All training account feeds failed.", sourceErrors: feeds.map((x, i) => ({ handle: normalized[i], error: x.error || null })) };
   const replies = successful.flatMap((x) => x.replies || []);
   const context = await fetchPostsByUris(replies.flatMap((x) => [x.parentUri, x.rootUri]), fetchImpl);
+  // If context lookup fails, do not silently treat missing posts as deleted.
+  if (!context.ok) return { ok: false, status: context.status || 502, error: context.error || "Could not verify reply parent posts.", contextError: context.error };
   const byUri = new Map((context.posts || []).map((p) => [p.uri, p]));
+  // A reply is useful training data only when its direct parent still exists.
+  const availableReplies = replies.filter((reply) => reply.parentUri && byUri.has(reply.parentUri));
   return {
     ok: true,
     status: 200,
     handles: normalized,
-    examples: replies.map((reply) => ({
+    examples: availableReplies.map((reply) => ({
       uri: reply.uri,
       text: reply.text,
       createdAt: reply.createdAt,
       sourceHandle: reply.sourceHandle,
+      parentUri: reply.parentUri,
       parent: byUri.get(reply.parentUri) || null,
       root: byUri.get(reply.rootUri) || null
     })),
-    contextError: context.ok ? null : context.error,
+    contextError: null,
+    filteredMissingParents: replies.length - availableReplies.length,
     sourceErrors: feeds.map((x, i) => x.ok ? null : ({ handle: normalized[i], error: x.error || "feed unavailable" })).filter(Boolean)
   };
 }

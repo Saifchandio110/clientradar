@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
 import { makeDb } from "./helpers/d1.js";
-import { buildStyleProfile, saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples } from "../src/training.js";
+import { buildStyleProfile, saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples, pruneUnavailableTrainingParents } from "../src/training.js";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../migrations/0003_training_examples.sql", import.meta.url), "utf8");
@@ -162,4 +162,21 @@ test("stored training examples endpoint filters by source and searches reply/con
   assert.equal(body.examples[0].sourceHandle, "twylx.bsky.social");
   assert.equal(body.examples[0].parentText, "Need a website.");
   assert.equal(body.sourceCounts.length, 2);
+});
+
+
+test("sync cleanup removes stored examples with missing or deleted direct parents", async () => {
+  const db = dbWithMigration();
+  await saveTrainingExamples(db, sample);
+  const checked = await pruneUnavailableTrainingParents(db, async (input) => {
+    const url = new URL(String(input));
+    const uris = url.searchParams.getAll("uris");
+    return new Response(JSON.stringify({ posts: uris.includes(sample[0].parent.uri) ? [
+      { uri: sample[0].parent.uri, author: { handle: "client.bsky.social" }, record: { text: "Need a website." } }
+    ] : [] }), { status: 200, headers: { "content-type": "application/json" } });
+  });
+  assert.deepEqual(checked, { checked: 2, deleted: 1 });
+  assert.equal(await countTrainingExamples(db), 1);
+  const remaining = await db.prepare("SELECT uri FROM training_examples").all();
+  assert.deepEqual(remaining.results.map((x) => x.uri), [sample[0].uri]);
 });
