@@ -178,7 +178,9 @@ export async function handleAdmin(request, env, path) {
 
   if (path === "/api/admin/devices" && request.method === "GET") return json(await listDevices(env));
 
-  const m = /^\\/api\\/admin\\/devices\\/([A-Za-z0-9-]{16,64})$/.exec(path);
+  const prefix = "/api/admin/devices/";
+  const deviceId = path.startsWith(prefix) ? path.slice(prefix.length) : "";
+  const m = /^[A-Za-z0-9-]{16,64}$/.test(deviceId) ? [deviceId, deviceId] : null;
   if (m && request.method === "PATCH") {
     let b;
     try { b = await request.json(); } catch (e) { return json({ error: "Invalid JSON." }, 400); }
