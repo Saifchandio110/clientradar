@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - step2-scoring
+      - main
     paths:
       - ".github/workflows/deploy.yml"
+      - "src/**"
+      - "public/**"
+      - "migrations/**"
+      - "wrangler.jsonc"
 
 permissions:
   contents: read
@@ -17,13 +21,13 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/step2-scoring'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out step2-scoring
+      - name: Check out main
         uses: actions/checkout@v4
         with:
-          ref: step2-scoring
+          ref: main
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
