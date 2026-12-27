@@ -2,11 +2,7 @@ name: Tests
 
 on:
   push:
-    branches:
-      - step2-scoring
   pull_request:
-    branches:
-      - step2-scoring
 
 permissions:
   contents: read
