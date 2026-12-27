@@ -285,7 +285,9 @@ export default {
       if (path === "/api/stats" && request.method === "GET") return json(await stats(env));
       if (path === "/api/posts" && request.method === "GET") return json({ posts: await listPosts(env, url) });
       const suggestionMatch = /^\/api\/posts\/(\d+)\/suggest-reply$/.exec(path);
-      if (suggestionMatch && request.method === "POST") return await generateReplySuggestion(env, Number(suggestionMatch[1]));\n      const publishMatch = /^\\/api\\/posts\\/(\\d+)\\/publish-reply$/.exec(path);\n      if (publishMatch && request.method === "POST") return await publishPostReply(env, Number(publishMatch[1]), request);
+      if (suggestionMatch && request.method === "POST") return await generateReplySuggestion(env, Number(suggestionMatch[1]));
+      const publishMatch = /^\/api\/posts\/(\d+)\/publish-reply$/.exec(path);
+      if (publishMatch && request.method === "POST") return await publishPostReply(env, Number(publishMatch[1]), request);
 
       if (path === "/api/posts/mark-all-read" && request.method === "POST") {
         const r = await env.DB.prepare("UPDATE posts SET is_read = 1 WHERE is_read = 0").run();
