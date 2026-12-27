@@ -3,7 +3,7 @@ import { DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE } from "./scoring
 import { handlePush } from "./push.js";
 import { registerDevice, handleAdmin, isAdminAuthenticated } from "./devices.js";
 import { checkCapabilities } from "./capabilities.js";
-import { DEFAULT_TRAINING_HANDLES, fetchTrainingExamplesForHandles } from "./integrations/bluesky.js";
+import { DEFAULT_TRAINING_HANDLES, fetchTrainingExamplesForHandles, publishApprovedReply } from "./integrations/bluesky.js";
 import { saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples, pruneUnavailableTrainingParents } from "./training.js";
 
 const UPSERT = "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
@@ -123,6 +123,38 @@ async function generateReplySuggestion(env, id) {
   } catch (e) {
     return json({ error: "AI generation failed. Check Workers AI availability and try again." }, 502);
   }
+}
+
+
+async function publishPostReply(env, id, request) {
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ error: "Invalid JSON." }, 400); }
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  if (!text || text.length > 3000) return json({ error: "Reply must contain 1 to 3000 characters." }, 400);
+  const post = await env.DB.prepare("SELECT id, uri, author_handle, text FROM posts WHERE id = ?").bind(id).first();
+  if (!post) return json({ error: "This lead is no longer available." }, 404);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS posted_replies (post_id INTEGER PRIMARY KEY, post_uri TEXT NOT NULL UNIQUE, reply_uri TEXT, reply_text TEXT NOT NULL, posted_at TEXT, status TEXT NOT NULL)").run();
+  const reservation = await env.DB.prepare("INSERT OR IGNORE INTO posted_replies (post_id, post_uri, reply_text, status) VALUES (?, ?, ?, 'posting')").bind(id, post.uri, text).run();
+  if (!reservation.meta || reservation.meta.changes !== 1) {
+    const existing = await env.DB.prepare("SELECT status, reply_uri, posted_at FROM posted_replies WHERE post_id = ?").bind(id).first();
+    if (existing && existing.status === "posted") return json({ error: "A reply has already been posted to this lead.", alreadyPosted: true, replyUri: existing.reply_uri, postedAt: existing.posted_at }, 409);
+    return json({ error: "A reply attempt is already recorded for this lead. Check Bluesky before trying again to avoid a duplicate." }, 409);
+  }
+  const result = await publishApprovedReply(env, post.uri, text);
+  if (!result.ok) {
+    await env.DB.prepare("DELETE FROM posted_replies WHERE post_id = ? AND status = 'posting'").bind(id).run();
+    return json({ error: result.error || "Reply could not be posted." }, 502);
+  }
+  const postedAt = new Date().toISOString();
+  await env.DB.prepare("UPDATE posted_replies SET reply_uri = ?, posted_at = ?, status = 'posted' WHERE post_id = ?").bind(result.uri, postedAt, id).run();
+  // Store the exact text that was approved and published as a future style example.
+  let learned = false;
+  try {
+    await env.DB.prepare("INSERT OR IGNORE INTO training_examples (uri, reply_text, created_at, parent_uri, parent_text, parent_author_handle, root_uri, root_text, root_author_handle, collected_at, source_handle) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(result.uri, text, postedAt, post.uri, post.text || null, post.author_handle || null, post.uri, post.text || null, post.author_handle || null, postedAt, result.handle).run();
+    learned = true;
+  } catch (e) {}
+  return json({ ok: true, replyUri: result.uri, replyUrl: "https://bsky.app/profile/" + result.handle + "/post/" + result.uri.split("/").pop(), postedAt, handle: result.handle, learned });
 }
 
 async function deletePost(env, id) {
@@ -262,6 +294,8 @@ export default {
       if (path === "/api/posts" && request.method === "GET") return json({ posts: await listPosts(env, url) });
       const suggestionMatch = /^\/api\/posts\/(\d+)\/suggest-reply$/.exec(path);
       if (suggestionMatch && request.method === "POST") return await generateReplySuggestion(env, Number(suggestionMatch[1]));
+      const publishMatch = /^\/api\/posts\/(\d+)\/publish-reply$/.exec(path);
+      if (publishMatch && request.method === "POST") return await publishPostReply(env, Number(publishMatch[1]), request);
 
       if (path === "/api/posts/mark-all-read" && request.method === "POST") {
         const r = await env.DB.prepare("UPDATE posts SET is_read = 1 WHERE is_read = 0").run();

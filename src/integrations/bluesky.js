@@ -135,3 +135,69 @@ export async function checkOutreachAccess(env, trainingHandle, fetchImpl) {
   } catch (e) {}
   return out;
 }
+
+
+// Publish one user-approved reply from the dedicated outreach account.
+// This is intentionally separate from the read-only training helpers above.
+export async function publishApprovedReply(env, parentUri, text, fetchImpl) {
+  const request = fetchImpl || fetch;
+  if (!env.OUTREACH_BSKY_IDENTIFIER || !env.OUTREACH_BSKY_APP_PASSWORD) {
+    return { ok: false, error: "Outreach account credentials are not configured." };
+  }
+  let session = null;
+  try {
+    const login = await request(PDS + "/com.atproto.server.createSession", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ identifier: env.OUTREACH_BSKY_IDENTIFIER, password: env.OUTREACH_BSKY_APP_PASSWORD })
+    });
+    if (!login.ok) return { ok: false, error: "Could not sign in to the outreach account (HTTP " + login.status + ")." };
+    session = await login.json().catch(() => null);
+    if (!session || !session.accessJwt || !session.did || !session.handle) return { ok: false, error: "Bluesky returned an invalid outreach session." };
+    const expectedHandle = String(env.OUTREACH_BSKY_HANDLE || "fabianadraws.bsky.social").replace(/^@/, "").toLowerCase();
+    if (String(session.handle).toLowerCase() !== expectedHandle) {
+      return { ok: false, error: "Safety check blocked posting: signed-in account is @" + session.handle + ", expected @" + expectedHandle + "." };
+    }
+    if (DEFAULT_TRAINING_HANDLES.includes(String(session.handle).toLowerCase())) {
+      return { ok: false, error: "Safety check blocked posting from a training account." };
+    }
+    const lookup = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getPosts");
+    lookup.searchParams.append("uris", parentUri);
+    const parentRes = await request(lookup.toString());
+    if (!parentRes.ok) return { ok: false, error: "Could not verify the original lead post (HTTP " + parentRes.status + ")." };
+    const parentData = await parentRes.json().catch(() => null);
+    const parent = parentData && Array.isArray(parentData.posts) ? parentData.posts[0] : null;
+    if (!parent || !parent.cid || !parent.uri || !parent.record) return { ok: false, error: "The original post is unavailable or cannot be replied to." };
+    const rootRef = parent.record.reply && parent.record.reply.root
+      ? parent.record.reply.root
+      : { uri: parent.uri, cid: parent.cid };
+    if (!rootRef.uri || !rootRef.cid) return { ok: false, error: "Could not verify the reply thread root." };
+    const created = await request(PDS + "/com.atproto.repo.createRecord", {
+      method: "POST",
+      headers: { authorization: "Bearer " + session.accessJwt, "content-type": "application/json" },
+      body: JSON.stringify({
+        repo: session.did,
+        collection: "app.bsky.feed.post",
+        record: {
+          $type: "app.bsky.feed.post",
+          text: text,
+          createdAt: new Date().toISOString(),
+          reply: {
+            root: { uri: rootRef.uri, cid: rootRef.cid },
+            parent: { uri: parent.uri, cid: parent.cid }
+          }
+        }
+      })
+    });
+    const data = await created.json().catch(() => null);
+    if (!created.ok || !data || !data.uri) return { ok: false, error: "Bluesky rejected the reply (HTTP " + created.status + ")." };
+    return { ok: true, uri: data.uri, cid: data.cid, handle: session.handle };
+  } catch (e) {
+    return { ok: false, error: "Could not publish the approved reply. Please retry after checking the post status." };
+  } finally {
+    try {
+      if (session && session.refreshJwt) await request(PDS + "/com.atproto.server.deleteSession", {
+        method: "POST", headers: { authorization: "Bearer " + session.refreshJwt }
+      });
+    } catch (e) {}
+  }
+}

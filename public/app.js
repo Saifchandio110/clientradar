@@ -85,14 +85,52 @@ async function generateReply(id, button, box, postUrl) {
     const result = await api("/api/posts/" + id + "/suggest-reply", { method: "POST" });
     const output = h("div", { class: "reply-draft" },
       h("strong", {}, "AI suggested reply"),
-      h("p", { class: "text" }, result.suggestion),
-      h("div", { class: "muted" }, "Draft only · " + result.samplesUsed + " style examples used · Nothing is posted automatically."),
+      h("textarea", { class: "reply-editor", rows: "4", readonly: "" }, result.suggestion),
+      h("div", { class: "muted" }, "Review or edit this reply before posting. Only your approval sends it from @fabianadraws.bsky.social."),
       h("div", { class: "actions" },
-        h("button", { class: "btn", onclick: async () => {
-          try { await navigator.clipboard.writeText(result.suggestion); button.textContent = "Copied"; }
+        h("button", { class: "alt edit-reply", onclick: () => {
+          const editor = output.querySelector("textarea");
+          const edit = output.querySelector(".edit-reply");
+          if (!editor) return;
+          if (editor.readOnly) {
+            editor.readOnly = false;
+            editor.focus();
+            edit.textContent = "Save edit";
+            msg("Edit the reply, then tap Save edit before approving.");
+          } else {
+            editor.readOnly = true;
+            edit.textContent = "Edit reply";
+            msg("Your edited draft is saved. It will be sent only after approval.");
+          }
+        } }, "Edit reply"),
+        h("button", { class: "btn approve-reply", onclick: async () => {
+          const editor = output.querySelector("textarea");
+          const approvedText = editor ? editor.value.trim() : "";
+          if (!approvedText) { msg("Reply cannot be empty."); return; }
+          if (!window.confirm("Post this reply publicly from @fabianadraws.bsky.social?")) return;
+          const approve = output.querySelector(".approve-reply");
+          approve.disabled = true;
+          approve.textContent = "Posting…";
+          try {
+            const posted = await api("/api/posts/" + id + "/publish-reply", { method: "POST", body: { text: approvedText } });
+            output.replaceChildren(
+              h("strong", {}, "Reply posted successfully"),
+              h("p", { class: "text" }, approvedText),
+              h("div", { class: "muted" }, "Published from @" + posted.handle),
+              h("div", { class: "muted" }, posted.learned ? "Your edited reply was saved as a new style example." : "Reply posted; the style example could not be saved."),
+              h("a", { href: posted.replyUrl, target: "_blank", rel: "noopener noreferrer" }, "View your reply on Bluesky")
+            );
+          } catch (e) {
+            msg(e.message);
+            approve.disabled = false;
+            approve.textContent = "Approve & Post";
+          }
+        } }, "Approve & Post"),
+        h("button", { class: "alt", onclick: async () => {
+          try { await navigator.clipboard.writeText(output.querySelector("textarea").value); msg("Reply copied."); }
           catch (e) { msg("Clipboard unavailable. Select and copy the suggested text."); }
         } }, "Copy reply"),
-        postUrl ? h("a", { href: postUrl, target: "_blank", rel: "noopener noreferrer" }, "Open post to reply") : null,
+        postUrl ? h("a", { href: postUrl, target: "_blank", rel: "noopener noreferrer" }, "Open original post") : null,
         h("button", { class: "alt", onclick: () => generateReply(id, button, box, postUrl) }, "Regenerate")
       )
     );
