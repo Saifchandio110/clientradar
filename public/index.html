@@ -9,24 +9,26 @@
 <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
-<header>
-  <h1>ClientRadar</h1>
-  <span class="badge high">LIVE DATA</span>
+<header class="app-header">
+  <div class="brand-lockup"><h1>ClientRadar</h1><span class="brand-caption">INTELLIGENCE WORKSPACE</span></div>
+  <div class="header-meta"><span class="live-indicator"></span><span class="badge high">LIVE DATA</span></div>
 </header>
 <main>
   <p id="msg" class="muted"></p>
 
   <section id="dashboard" class="view active">
+    <div class="view-heading"><div><span class="eyebrow">OVERVIEW</span><h2>Command center</h2><p>Track discovery, intent and scanner health at a glance.</p></div><span class="section-mark">01 / 04</span></div>
     <div id="stats" class="grid"></div>
-    <div class="card">
-      <h2>Scanner</h2>
+    <div class="card scanner-panel">
+      <div class="panel-heading"><div><span class="eyebrow">DISCOVERY ENGINE</span><h2>Scanner status</h2></div><span class="panel-icon">⌁</span></div>
       <p id="scanner">Loading...</p>
       <button id="scan-now" class="btn">Scan now</button>
     </div>
   </section>
 
   <section id="feed" class="view">
-    <div class="filters">
+    <div class="view-heading"><div><span class="eyebrow">OPPORTUNITY STREAM</span><h2>Lead feed</h2><p>Review detected opportunities, save leads and prepare replies.</p></div><span class="section-mark">02 / 04</span></div>
+    <div class="feed-toolbar"><div class="toolbar-label">FILTER LEADS</div><div class="filters">
       <select id="f-intent" aria-label="Intent">
         <option value="all">All intents</option>
         <option value="high">High</option>
@@ -45,12 +47,12 @@
         <option value="24">Last 24 hours</option>
         <option value="168">Last 7 days</option>
       </select>
-    </div>
-    <button id="mark-all" class="btn" style="margin-bottom:12px">Mark all as read</button>
+    </div><button id="mark-all" class="btn mark-read-btn">Mark all as read</button></div>
     <div id="cards"></div>
   </section>
 
   <section id="settings" class="view">
+    <div class="view-heading"><div><span class="eyebrow">PREFERENCES</span><h2>Workspace settings</h2><p>Manage access, device identity, discovery rules and alerts.</p></div><span class="section-mark">03 / 04</span></div>
     <div class="card">
       <h2>Admin token</h2>
       <label for="tok">Paste your admin token (saved on this phone only)</label>
@@ -86,10 +88,11 @@
   </section>
 
   <section id="activity" class="view">
+    <div class="view-heading"><div><span class="eyebrow">SYSTEM HISTORY</span><h2>Activity log</h2><p>Recent scans and system events.</p></div><span class="section-mark">04 / 04</span></div>
     <div id="runs"></div>
   </section>
 </main>
-<nav>
+<nav class="app-nav" aria-label="Main navigation">
   <button data-view="dashboard" class="active">
     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
     Dashboard
