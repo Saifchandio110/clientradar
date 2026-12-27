@@ -4,7 +4,7 @@ import { handlePush } from "./push.js";
 import { registerDevice, handleAdmin, isAdminAuthenticated } from "./devices.js";
 import { checkCapabilities } from "./capabilities.js";
 import { DEFAULT_TRAINING_HANDLES, fetchTrainingExamplesForHandles, publishApprovedReply } from "./integrations/bluesky.js";
-import { saveTrainingExamples, getTrainingStyleProfile, countTrainingExamples, pruneUnavailableTrainingParents } from "./training.js";
+import { saveTrainingExamples, syncTrainingExamples, getTrainingStyleProfile, countTrainingExamples, pruneUnavailableTrainingParents } from "./training.js";
 
 const UPSERT = "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
 
@@ -17,7 +17,10 @@ function json(data, status) {
 
 function getTrainingHandles(env) {
   const configured = String(env.TRAINING_BSKY_HANDLES || "").split(",").map((h) => h.trim().replace(/^@/, "").toLowerCase()).filter(Boolean);
-  return [...new Set(configured.length ? configured : DEFAULT_TRAINING_HANDLES)];
+  const base = configured.length ? configured : DEFAULT_TRAINING_HANDLES;
+  const outreach = String(env.OUTREACH_BSKY_HANDLE || "fabianadraws.bsky.social").trim().replace(/^@/, "").toLowerCase();
+  // Always learn from the dedicated outreach account as well as the two configured training sources.
+  return [...new Set([...base, outreach].filter(Boolean))];
 }
 
 function safeEqual(a, b) {
@@ -106,7 +109,7 @@ async function generateReplySuggestion(env, id) {
     post.text.slice(0, 2500),
     "",
     "Service category: " + (post.category || "Unknown"),
-    "Writing-style examples from the user's approved training sources:",
+    "Writing-style examples from the user's connected training accounts, including manually written outreach replies:",
     examples.length ? examples.map((x, i) => (i + 1) + ". " + x).join("\n") : "No style examples available; use a neutral, natural tone.",
     "",
     "Write one suitable first reply. Keep it around 25-55 words. Do not append a portfolio link unless it is clearly relevant to the request."
@@ -320,7 +323,15 @@ export default {
 
   // Runs on the cron schedule in wrangler.jsonc.
   async scheduled(event, env, ctx) {
-    if (!env.DB || !env.BSKY_IDENTIFIER || !env.BSKY_APP_PASSWORD) return;
-    ctx.waitUntil(runScan(env));
+    if (!env.DB) return;
+    const tasks = [];
+
+    // Keep lead discovery independent from learning so a Bluesky scan failure cannot block training sync.
+    if (env.BSKY_IDENTIFIER && env.BSKY_APP_PASSWORD) tasks.push(runScan(env));
+
+    // Automatically collect public replies from both training accounts and the outreach account.
+    tasks.push(syncTrainingExamples(env.DB, getTrainingHandles(env), 50));
+
+    if (tasks.length) ctx.waitUntil(Promise.allSettled(tasks));
   }
 };
