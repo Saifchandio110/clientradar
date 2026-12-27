@@ -16,7 +16,7 @@ test("admin login creates a persistent HttpOnly cookie accepted by admin APIs", 
   assert.match(setCookie, /HttpOnly/);
   assert.match(setCookie, /Secure/);
   assert.match(setCookie, /SameSite=Strict/);
-  assert.match(setCookie, /Max-Age=2592000/);
+  assert.match(setCookie, /Max-Age=31536000/);
   const cookie = setCookie.split(";")[0];
   const request = new Request("https://clientradar.test/api/admin/session", { headers: { cookie } });
   assert.equal(await isAdminAuthenticated(request, env), true);
