@@ -21,6 +21,8 @@
   .line strong { color: var(--text); font-weight: 600; }
   .hidden { display: none !important; }
   .admin-tabs button { flex: 1; }
+  .training-source-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .training-source-tabs button { min-width: 0; }
   .training-reply { white-space: pre-wrap; overflow-wrap: anywhere; }
   .context { border-left: 2px solid var(--line); padding-left: 10px; color: var(--muted); margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .metric-row { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid var(--line); }
@@ -55,23 +57,20 @@
       <div id="list"></div>
     </section>
     <section id="training-view" class="hidden">
-      <div id="training-tiles" class="tiles"></div>
       <div class="card">
         <div class="row" style="justify-content:space-between">
           <h2>Training examples</h2>
           <button id="sync-training" class="btn">Sync training</button>
         </div>
-        <p class="muted">Public replies from both read-only training accounts. Sync fetches new examples and saves them to D1; it does not post anything.</p>
-        <div class="filters">
-          <select id="training-source">
-            <option value="">All sources</option>
-            <option value="artspaper.bsky.social">@artspaper.bsky.social</option>
-            <option value="twylx.bsky.social">@twylx.bsky.social</option>
-          </select>
-          <input id="training-search" type="search" placeholder="Search replies or context">
+        <p class="muted">Choose an account below to read only its public replies. Sync fetches new examples from both read-only accounts and saves them to D1; it does not post anything.</p>
+        <div class="training-source-tabs" role="group" aria-label="Training account">
+          <button id="source-twylx" class="btn" aria-pressed="true">@twylx replies</button>
+          <button id="source-artspaper" class="alt" aria-pressed="false">@artspaper replies</button>
         </div>
         <div id="training-status" class="muted"></div>
+        <input id="training-search" type="search" placeholder="Search this account's replies or context">
       </div>
+      <div id="training-tiles" class="tiles"></div>
       <div id="training-profile" class="card"></div>
       <div id="training-list"></div>
     </section>
