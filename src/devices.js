@@ -28,7 +28,7 @@ const SESSION_MAX_AGE = 30 * 24 * 60 * 60;
 function base64url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replaceAll("+", "-").replaceAll("/", "_");
 }
 function fromBase64url(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -54,7 +54,7 @@ async function validSession(request, secret) {
     return safeEqual(pieces[1], expected);
   } catch (e) { return false; }
 }
-async function isAdminAuthenticated(request, env) {
+export async function isAdminAuthenticated(request, env) {
   const secret = env.PANEL_PASSWORD || env.ADMIN_TOKEN;
   if (!secret) return false;
   if (await validSession(request, secret)) return true;
