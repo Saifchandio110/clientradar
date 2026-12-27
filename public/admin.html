@@ -19,13 +19,18 @@
   .dot.on { background: var(--teal); }
   .line { color: var(--muted); font-size: 14px; margin: 2px 0; }
   .line strong { color: var(--text); font-weight: 600; }
-  .hidden { display: none; }
+  .hidden { display: none !important; }
+  .admin-tabs button { flex: 1; }
+  .training-reply { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .context { border-left: 2px solid var(--line); padding-left: 10px; color: var(--muted); margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .metric-row { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid var(--line); }
+  .metric-row:last-child { border-bottom:0; }
 </style>
 </head>
 <body>
 <header>
   <h1>Admin</h1>
-  <span class="badge high">DEVICES</span>
+  <span class="badge high">ADMIN</span>
 </header>
 <main>
   <p id="msg" class="muted"></p>
@@ -39,12 +44,37 @@
   </section>
 
   <section id="panel" class="hidden">
-    <div id="tiles" class="tiles"></div>
-    <div class="actions" style="margin:0 0 16px">
+    <div class="actions admin-tabs" style="margin:0 0 16px">
+      <button id="devices-tab" class="btn">Devices</button>
+      <button id="training-tab" class="alt">Training data</button>
       <button id="refresh" class="alt">Refresh</button>
       <button id="logout" class="alt">Log out</button>
     </div>
-    <div id="list"></div>
+    <section id="devices-view">
+      <div id="tiles" class="tiles"></div>
+      <div id="list"></div>
+    </section>
+    <section id="training-view" class="hidden">
+      <div id="training-tiles" class="tiles"></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2>Training examples</h2>
+          <button id="sync-training" class="btn">Sync training</button>
+        </div>
+        <p class="muted">Public replies from both read-only training accounts. Sync fetches new examples and saves them to D1; it does not post anything.</p>
+        <div class="filters">
+          <select id="training-source">
+            <option value="">All sources</option>
+            <option value="artspaper.bsky.social">@artspaper.bsky.social</option>
+            <option value="twylx.bsky.social">@twylx.bsky.social</option>
+          </select>
+          <input id="training-search" type="search" placeholder="Search replies or context">
+        </div>
+        <div id="training-status" class="muted"></div>
+      </div>
+      <div id="training-profile" class="card"></div>
+      <div id="training-list"></div>
+    </section>
   </section>
 </main>
 <script src="admin.js"></script>

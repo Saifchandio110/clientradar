@@ -37,8 +37,8 @@ export async function saveTrainingExamples(db, examples, now) {
   const collectedAt = (now || new Date()).toISOString();
   const rows = (Array.isArray(examples) ? examples : []).filter((x) => x && typeof x.uri === "string" && x.uri.startsWith("at://") && typeof x.text === "string" && x.text.trim());
   const statements = rows.map((x) => db.prepare(
-    "INSERT INTO training_examples (uri, reply_text, created_at, parent_uri, parent_text, parent_author_handle, root_uri, root_text, root_author_handle, collected_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ON CONFLICT(uri) DO NOTHING"
-  ).bind(x.uri, x.text, x.createdAt || null, x.parent && x.parent.uri || null, x.parent && x.parent.text || null, x.parent && x.parent.authorHandle || null, x.root && x.root.uri || null, x.root && x.root.text || null, x.root && x.root.authorHandle || null, collectedAt));
+    "INSERT INTO training_examples (uri, reply_text, created_at, parent_uri, parent_text, parent_author_handle, root_uri, root_text, root_author_handle, collected_at, source_handle) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) ON CONFLICT(uri) DO NOTHING"
+  ).bind(x.uri, x.text, x.createdAt || null, x.parent && x.parent.uri || null, x.parent && x.parent.text || null, x.parent && x.parent.authorHandle || null, x.root && x.root.uri || null, x.root && x.root.text || null, x.root && x.root.authorHandle || null, collectedAt, x.sourceHandle || null));
   if (!statements.length) return { fetched: 0, inserted: 0 };
   const results = await db.batch(statements);
   const inserted = results.reduce((n, r) => n + Number(r && r.meta && r.meta.changes || 0), 0);

@@ -10,13 +10,14 @@ function fakeFetch(routes, calls) {
     return json({}, false, 404);
   };
 }
-const trainingFeed = json({ feed: [{ post: { uri: "at://t/1", author: { handle: "tywlx.bsky.social" }, record: { reply: { parent: { uri: "at://p/1" }, root: { uri: "at://p/1" } } } } }] });
+const trainingFeed = json({ feed: [{ post: { uri: "at://t/1", author: { handle: "twylx.bsky.social" }, record: { reply: { parent: { uri: "at://p/1" }, root: { uri: "at://p/1" } } } } }] });
 
 test("reads training replies and original post without logging in, and never writes", async () => {
   const calls = [];
   const f = fakeFetch([["getAuthorFeed", () => trainingFeed], ["getPosts", () => json({ posts: [{ uri: "at://p/1" }] })]], calls);
   const r = await checkCapabilities({}, f);
   assert.equal(r.training.canReadReplies, true);
+  assert.deepEqual(r.training.handles, ["artspaper.bsky.social", "twylx.bsky.social"]);
   assert.equal(r.training.canReadOriginalPost, true);
   assert.equal(r.publishingEnabled, false);
   assert.equal(r.outreach.configured, false);
@@ -26,7 +27,7 @@ test("reads training replies and original post without logging in, and never wri
 test("refuses outreach credentials that actually belong to the training account", async () => {
   const calls = [];
   const f = fakeFetch([["getAuthorFeed", () => trainingFeed], ["getPosts", () => json({ posts: [] })],
-    ["createSession", () => json({ accessJwt: "A", refreshJwt: "R", handle: "Tywlx.bsky.social" })], ["deleteSession", () => json({})]], calls);
+    ["createSession", () => json({ accessJwt: "A", refreshJwt: "R", handle: "Twylx.bsky.social" })], ["deleteSession", () => json({})]], calls);
   const r = await checkCapabilities({ OUTREACH_BSKY_IDENTIFIER: "i", OUTREACH_BSKY_APP_PASSWORD: "p" }, f);
   assert.equal(r.outreach.handleIsNotTraining, false);
   assert.equal(r.outreach.canListNotifications, false);
@@ -49,4 +50,15 @@ test("training account unreachable is reported, not thrown", async () => {
   const r = await checkCapabilities({}, async () => { throw new Error("down"); });
   assert.equal(r.training.canReadReplies, false);
   assert.ok(r.training.error);
+});
+
+
+test("refuses outreach credentials belonging to either training account", async () => {
+  const calls = [];
+  const f = fakeFetch([["getAuthorFeed", () => trainingFeed], ["getPosts", () => json({ posts: [] })],
+    ["createSession", () => json({ accessJwt: "A", refreshJwt: "R", handle: "Artspaper.bsky.social" })], ["deleteSession", () => json({})]], calls);
+  const r = await checkCapabilities({ OUTREACH_BSKY_IDENTIFIER: "i", OUTREACH_BSKY_APP_PASSWORD: "p" }, f);
+  assert.equal(r.outreach.handleIsNotTraining, false);
+  assert.match(r.outreach.error, /TRAINING/);
+  assert.ok(!calls.some((c) => c.url.includes("listNotifications")));
 });

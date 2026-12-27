@@ -6,18 +6,21 @@ import { buildStyleProfile, saveTrainingExamples, getTrainingStyleProfile, count
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../migrations/0003_training_examples.sql", import.meta.url), "utf8");
+const sourceMigration = readFileSync(new URL("../migrations/0004_training_source_handle.sql", import.meta.url), "utf8");
 const sample = [
   {
     uri: "at://did:plc:a/app.bsky.feed.post/1",
     text: "Hey! I can help with that. What style are you looking for?",
     createdAt: "2026-12-20T12:00:00.000Z",
     parent: { uri: "at://did:plc:b/app.bsky.feed.post/p", text: "Need a website.", authorHandle: "client.bsky.social" },
-    root: null
+    root: null,
+    sourceHandle: "twylx.bsky.social"
   },
   {
     uri: "at://did:plc:a/app.bsky.feed.post/2",
     text: "Sure, send me the details and I'll take a look.",
     createdAt: "2026-12-21T12:00:00.000Z",
+    sourceHandle: "artspaper.bsky.social",
     parent: null,
     root: null
   }
@@ -26,6 +29,7 @@ const sample = [
 function dbWithMigration() {
   const db = makeDb();
   db._sqlite.exec(migration);
+  db._sqlite.exec(sourceMigration);
   return db;
 }
 
@@ -33,6 +37,7 @@ test("training migration is safe on live schema and creates an idempotent exampl
   const db = makeDb();
   db._sqlite.exec(migration);
   db._sqlite.exec(migration);
+  db._sqlite.exec(sourceMigration);
   const tables = db._sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((x) => x.name);
   assert.ok(tables.includes("training_examples"));
 });
@@ -46,6 +51,7 @@ test("training examples persist with parent/root context and duplicate URIs are 
   const row = await db.prepare("SELECT * FROM training_examples WHERE uri = ?").bind(sample[0].uri).first();
   assert.equal(row.parent_text, "Need a website.");
   assert.equal(row.parent_author_handle, "client.bsky.social");
+  assert.equal(row.source_handle, "twylx.bsky.social");
   assert.equal(await countTrainingExamples(db), 2);
 });
 
@@ -84,7 +90,7 @@ test("training sync endpoint is admin-protected and persists public examples onl
         feed: [{
           post: {
             uri: sample[0].uri,
-            author: { handle: "tywlx.bsky.social" },
+            author: { handle: "twylx.bsky.social" },
             record: {
               text: sample[0].text,
               createdAt: sample[0].createdAt,
@@ -107,7 +113,7 @@ test("training sync endpoint is admin-protected and persists public examples onl
   };
 
   try {
-    const env = { ADMIN_TOKEN: "secret", DB: db, TRAINING_BSKY_HANDLE: "tywlx.bsky.social" };
+    const env = { ADMIN_TOKEN: "secret", DB: db, TRAINING_BSKY_HANDLES: "artspaper.bsky.social,twylx.bsky.social" };
     const denied = await worker.fetch(new Request("https://clientradar.test/api/training/sync", { method: "POST" }), env, {});
     assert.equal(denied.status, 401);
     const response = await worker.fetch(new Request("https://clientradar.test/api/training/sync?limit=10", {
@@ -116,6 +122,7 @@ test("training sync endpoint is admin-protected and persists public examples onl
     }), env, {});
     assert.equal(response.status, 200);
     const body = await response.json();
+    assert.deepEqual(body.handles, ["artspaper.bsky.social", "twylx.bsky.social"]);
     assert.equal(body.inserted, 1);
     assert.equal(body.total, 1);
     assert.equal(body.profile.sampleCount, 1);
@@ -136,4 +143,23 @@ test("training profile endpoint returns aggregate profile and sample count", asy
   const body = await response.json();
   assert.equal(body.count, 2);
   assert.equal(body.profile.sampleCount, 2);
+});
+
+
+test("stored training examples endpoint filters by source and searches reply/context", async () => {
+  const db = dbWithMigration();
+  await saveTrainingExamples(db, sample);
+  const env = { ADMIN_TOKEN: "secret", DB: db };
+  const denied = await worker.fetch(new Request("https://clientradar.test/api/training/stored"), env, {});
+  assert.equal(denied.status, 401);
+  const response = await worker.fetch(new Request("https://clientradar.test/api/training/stored?source=twylx.bsky.social&q=website", {
+    headers: { "x-admin-token": "secret" }
+  }), env, {});
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.count, 1);
+  assert.equal(body.examples.length, 1);
+  assert.equal(body.examples[0].sourceHandle, "twylx.bsky.social");
+  assert.equal(body.examples[0].parentText, "Need a website.");
+  assert.equal(body.sourceCounts.length, 2);
 });
