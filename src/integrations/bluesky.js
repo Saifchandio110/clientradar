@@ -1,10 +1,9 @@
-// Server-side Bluesky helpers for ClientRadar 2.0. READ-ONLY in Phase 0: nothing in this file can post.
-// Two separate identities are kept apart on purpose:
-//   TRAINING account  -> public data only, no login, never written to.
-//   OUTREACH account  -> own secrets (OUTREACH_BSKY_*), used for login checks now, publishing only in a later, approved phase.
+// Server-side Bluesky helpers for ClientRadar 2.0. READ-ONLY: nothing in this file can post.
 export const PUBLIC_APPVIEW = "https://public.api.bsky.app/xrpc";
 export const PDS = "https://bsky.social/xrpc";
-export const DEFAULT_TRAINING_HANDLE = "tywlx.bsky.social";
+export const DEFAULT_TRAINING_HANDLES = ["artspaper.bsky.social", "twylx.bsky.social"];
+// Backwards-compatible export for callers that still need one default.
+export const DEFAULT_TRAINING_HANDLE = DEFAULT_TRAINING_HANDLES[1];
 
 async function getJson(fetchImpl, url, headers) {
   let res;
@@ -15,21 +14,23 @@ async function getJson(fetchImpl, url, headers) {
   return data ? { ok: true, status: res.status, data: data } : { ok: false, status: res.status, error: "invalid JSON" };
 }
 
-// Public replies written by the training account (posts_with_replies includes replies).
+// Public replies written by one training account (posts_with_replies includes replies).
 export async function fetchTrainingReplies(handle, limit, fetchImpl) {
+  const normalized = String(handle || "").trim().replace(/^@/, "").toLowerCase();
   const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getAuthorFeed");
-  u.searchParams.set("actor", handle);
+  u.searchParams.set("actor", normalized);
   u.searchParams.set("filter", "posts_with_replies");
   u.searchParams.set("limit", String(Math.max(1, Math.min(100, Number(limit) || 10))));
   const r = await getJson(fetchImpl, u.toString());
   if (!r.ok) return r;
   const feed = Array.isArray(r.data.feed) ? r.data.feed : [];
   const replies = feed
-    .filter((i) => i && i.post && i.post.record && i.post.record.reply && i.post.author && String(i.post.author.handle).toLowerCase() === String(handle).toLowerCase())
+    .filter((i) => i && i.post && i.post.record && i.post.record.reply && i.post.author && String(i.post.author.handle).toLowerCase() === normalized)
     .map((i) => ({
       uri: i.post.uri,
       text: String(i.post.record.text || ""),
       createdAt: i.post.record.createdAt || null,
+      sourceHandle: normalized,
       parentUri: i.post.record.reply.parent && i.post.record.reply.parent.uri,
       rootUri: i.post.record.reply.root && i.post.record.reply.root.uri
     }));
@@ -56,24 +57,38 @@ export async function fetchPostsByUris(uris, fetchImpl) {
   return { ok: true, status: 200, posts: posts };
 }
 
-// Return reply text alongside its parent/root context for style analysis.
-export async function fetchTrainingExamples(handle, limit, fetchImpl) {
-  const r = await fetchTrainingReplies(handle, limit, fetchImpl);
-  if (!r.ok) return r;
-  const context = await fetchPostsByUris(r.replies.flatMap((x) => [x.parentUri, x.rootUri]), fetchImpl);
+// Collect from multiple accounts, then fetch all parent/root context in shared batches.
+export async function fetchTrainingExamplesForHandles(handles, limit, fetchImpl) {
+  const normalized = [...new Set((Array.isArray(handles) ? handles : [handles])
+    .map((h) => String(h || "").trim().replace(/^@/, "").toLowerCase())
+    .filter(Boolean))];
+  if (!normalized.length) return { ok: false, status: 400, error: "No training handles configured." };
+  const feeds = await Promise.all(normalized.map((h) => fetchTrainingReplies(h, limit, fetchImpl)));
+  const successful = feeds.filter((x) => x.ok);
+  if (!successful.length) return { ok: false, status: feeds[0] && feeds[0].status || 502, error: "All training account feeds failed.", sourceErrors: feeds.map((x, i) => ({ handle: normalized[i], error: x.error || null })) };
+  const replies = successful.flatMap((x) => x.replies || []);
+  const context = await fetchPostsByUris(replies.flatMap((x) => [x.parentUri, x.rootUri]), fetchImpl);
   const byUri = new Map((context.posts || []).map((p) => [p.uri, p]));
   return {
     ok: true,
-    status: r.status,
-    examples: r.replies.map((reply) => ({
+    status: 200,
+    handles: normalized,
+    examples: replies.map((reply) => ({
       uri: reply.uri,
       text: reply.text,
       createdAt: reply.createdAt,
+      sourceHandle: reply.sourceHandle,
       parent: byUri.get(reply.parentUri) || null,
       root: byUri.get(reply.rootUri) || null
     })),
-    contextError: context.ok ? null : context.error
+    contextError: context.ok ? null : context.error,
+    sourceErrors: feeds.map((x, i) => x.ok ? null : ({ handle: normalized[i], error: x.error || "feed unavailable" })).filter(Boolean)
   };
+}
+
+// Single-handle compatibility wrapper.
+export async function fetchTrainingExamples(handle, limit, fetchImpl) {
+  return fetchTrainingExamplesForHandles([handle], limit, fetchImpl);
 }
 
 // Can the original post a reply was written under be retrieved?
@@ -101,12 +116,13 @@ export async function checkOutreachAccess(env, trainingHandle, fetchImpl) {
   if (!s || !s.accessJwt) { out.error = "Unexpected login response."; return out; }
   out.loginOk = true;
   out.handle = s.handle || null;
-  out.handleIsNotTraining = String(s.handle || "").toLowerCase() !== String(trainingHandle).toLowerCase();
+  const trainingHandles = Array.isArray(trainingHandle) ? trainingHandle : [trainingHandle];
+  out.handleIsNotTraining = !trainingHandles.some((h) => String(s.handle || "").toLowerCase() === String(h || "").toLowerCase());
   if (out.handleIsNotTraining) {
     const n = await getJson(fetchImpl, PDS + "/app.bsky.notification.listNotifications?limit=1", { authorization: "Bearer " + s.accessJwt });
     out.canListNotifications = n.ok;
   } else {
-    out.error = "Outreach credentials belong to the TRAINING account. Refusing to use them.";
+    out.error = "Outreach credentials belong to a TRAINING account. Refusing to use them.";
   }
   try {
     if (s.refreshJwt) await fetchImpl(PDS + "/com.atproto.server.deleteSession", { method: "POST", headers: { authorization: "Bearer " + s.refreshJwt } });
