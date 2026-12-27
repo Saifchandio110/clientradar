@@ -2,6 +2,11 @@ name: Deploy ClientRadar (manual)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - step2-scoring
+    paths:
+      - ".github/workflows/deploy.yml"
 
 permissions:
   contents: read
@@ -24,6 +29,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Run tests before production changes
+        run: node --test
 
       - name: Apply pending production D1 migrations
         run: npx --yes wrangler@4.177.0 d1 migrations apply clientradar-db --remote
