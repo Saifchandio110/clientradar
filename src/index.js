@@ -193,6 +193,24 @@ export default {
         const total = await countTrainingExamples(env.DB);
         return json({ ok: true, handles: handles, fetched: saved.fetched, inserted: saved.inserted, total: total, contextError: training.contextError, sourceErrors: training.sourceErrors, profile: profile });
       }
+      if (path === "/api/training/stored" && request.method === "GET") {
+        const requested = Number(url.searchParams.get("limit") || 50);
+        const limit = Number.isFinite(requested) ? Math.max(1, Math.min(100, Math.floor(requested))) : 50;
+        const source = String(url.searchParams.get("source") || "").trim().replace(/^@/, "").toLowerCase();
+        const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
+        const where = [];
+        const args = [];
+        if (source) { where.push("source_handle = ?"); args.push(source); }
+        if (q) { where.push("(reply_text LIKE ? OR parent_text LIKE ? OR root_text LIKE ?)"); args.push("%" + q + "%", "%" + q + "%", "%" + q + "%"); }
+        const clause = where.length ? " WHERE " + where.join(" AND ") : "";
+        const { results } = await env.DB.prepare(
+          "SELECT uri, reply_text AS text, created_at AS createdAt, collected_at AS collectedAt, source_handle AS sourceHandle, parent_text AS parentText, parent_author_handle AS parentAuthor, root_text AS rootText, root_author_handle AS rootAuthor FROM training_examples"
+          + clause + " ORDER BY COALESCE(created_at, collected_at) DESC, uri DESC LIMIT ?"
+        ).bind(...args, limit).all();
+        const countRow = await env.DB.prepare("SELECT COUNT(*) AS count FROM training_examples" + clause).bind(...args).first();
+        const sourceCounts = await env.DB.prepare("SELECT COALESCE(source_handle, 'unknown') AS sourceHandle, COUNT(*) AS count FROM training_examples GROUP BY source_handle ORDER BY count DESC").all();
+        return json({ examples: results || [], count: Number(countRow && countRow.count || 0), sourceCounts: sourceCounts.results || [], limit: limit });
+      }
       if (path === "/api/training/profile" && request.method === "GET") {
         const profile = await getTrainingStyleProfile(env.DB);
         const total = await countTrainingExamples(env.DB);
