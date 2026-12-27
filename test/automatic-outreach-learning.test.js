@@ -61,7 +61,7 @@ test("scheduled sync automatically learns from both training accounts and the ou
       "twylx.bsky.social"
     ]);
     const first = await db.prepare("SELECT source_handle, COUNT(*) AS count FROM training_examples GROUP BY source_handle ORDER BY source_handle").all();
-    assert.deepEqual(first.results, [
+    assert.deepEqual(first.results.map((row) => ({ source_handle: row.source_handle, count: Number(row.count) })), [
       { source_handle: "artspaper.bsky.social", count: 1 },
       { source_handle: "fabianadraws.bsky.social", count: 1 },
       { source_handle: "twylx.bsky.social", count: 1 }
