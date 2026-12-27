@@ -16,5 +16,15 @@
       "database_name": "clientradar-db",
       "database_id": "df6d9a4d-343b-4cf0-bc81-7aafbcae5f68"
     }
-  ]
+  ],
+  "previews": {
+    "ai": { "binding": "AI", "remote": true },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "clientradar-preview-db",
+        "database_id": "5ad58028-73bc-4b64-b5a6-9c50dbd9e150"
+      }
+    ]
+  }
 }
