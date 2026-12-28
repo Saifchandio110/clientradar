@@ -135,35 +135,37 @@ const AD_NAME = /\b(?:comms?|commissions?)\s*(?:are\s*)?(?:open|available)\b|\bo
 export function classifyLeadRole(text) {
   const t = String(text || "");
   const seller = [
-    /\\b(?:my |our )?(?:commissions?|comms?)\\s+(?:are\\s+)?(?:open|closed|available)\\b/i,
-    /\\b(?:i'?m|i am|we'?re|we are)\\s+(?:now\\s+)?(?:taking|accepting|opening)\\s+(?:new\\s+)?commissions?\\b/i,
-    /\\b(?:slots?|commission slots?)\\s+(?:are\\s+)?(?:open|available|left)\\b/i,
-    /\\b(?:dm|message)\\s+(?:me|us)\\s+for\\s+(?:prices|rates|commissions?|a quote)\\b/i,
-    /\\b(?:commission|hire)\\s+(?:me|us)\\b/i,
-    /\\b(?:i|we)\\s+(?:offer|sell|provide)\\s+(?:custom\\s+)?(?:art|artwork|design|illustration|commissions?)\\b/i,
-    /\\b(?:my|our)\\s+(?:commission sheet|commission info|price list|rates|vgen|ko-?fi shop)\\b/i,
-    /#(?:commissionsopen|openforcommissions|artistsonbluesky)\\b/i
+    /\b(?:my |our )?(?:commissions?|comms?)\s+(?:are\s+)?(?:open|closed|available)\b/i,
+    /\b(?:i'?m|i am|we'?re|we are)\s+(?:now\s+)?(?:taking|accepting|opening)\s+(?:new\s+)?commissions?\b/i,
+    /\b(?:slots?|commission slots?)\s+(?:are\s+)?(?:open|available|left)\b/i,
+    /\b(?:dm|message)\s+(?:me|us)\s+for\s+(?:prices|rates|commissions?|a quote)\b/i,
+    /\b(?:commission|hire)\s+(?:me|us)\b/i,
+    /\b(?:i|we)\s+(?:offer|sell|provide)\s+(?:(?:custom|graphic)\s+)?(?:art|artwork|design|graphic design|illustration|commissions?)(?:\s+services?)?\b/i,
+    /\b(?:i|we)\s+(?:do|make|create)\s+(?:custom\s+)?(?:logos?|posters?|banners?|flyers?|thumbnails?|social media designs?)\b/i,
+    /\b(?:my|our)\s+(?:commission sheet|commission info|price list|rates|vgen|ko-?fi shop)\b/i,
+    /#(?:commissionsopen|openforcommissions|artistsonbluesky)\b/i
   ];
   if (seller.some((re) => re.test(t))) return "seller";
 
   const buyer = [
-    /\\b(?:looking|searching|seeking|hunting)\\s+for\\s+(?:an?\\s+|some\\s+|any\\s+)?(?:furry\\s+)?(?:artists?|illustrators?|designers?|developers?|programmers?)\\b/i,
-    /\\b(?:need|want|wanna|would like)\\s+(?:to\\s+)?(?:commission|hire)\\b/i,
-    /\\b(?:want|need|looking)\\s+to\\s+get\\b[^.!?\\n]{0,50}\\b(?:drawn|designed|made|built)\\b/i,
-    /\\b(?:anyone|anybody|someone|somebody)\\s+(?:know|knows|recommend|recommendation)\\b[^.!?\\n]{0,100}\\b(?:artists?|illustrators?|designers?|developers?)\\b/i,
-    /\\b(?:need|looking for|seeking|hiring)\\b[^.!?\\n]{0,70}\\b(?:artist|illustrator|designer|developer|programmer|logo|website|app)\\b/i,
-    /\\bwho\\s+(?:takes|does|is taking)\\s+commissions\\b/i,
-    /\\banyone\\s+(?:open|taking|accepting)\\s+commissions\\b/i
+    /\b(?:looking|searching|seeking|hunting)\s+for\s+(?:an?\s+|some\s+|any\s+)?(?:furry\s+)?(?:artists?|illustrators?|designers?|developers?|programmers?)\b/i,
+    /\b(?:need|want|wanna|would like)\s+(?:to\s+)?(?:commission|hire)\b/i,
+    /\b(?:want|need|looking)\s+to\s+get\b[^.!?\n]{0,50}\b(?:drawn|designed|made|built)\b/i,
+    /\b(?:anyone|anybody|someone|somebody)\s+(?:know|knows|recommend|recommendation)\b[^.!?\n]{0,100}\b(?:artists?|illustrators?|designers?|developers?)\b/i,
+    /\b(?:need|looking for|seeking|hiring)\b[^.!?\n]{0,70}\b(?:artist|illustrator|designer|developer|programmer|logo|website|app|poster|banner|flyer|thumbnail|business card|brand identity|social media posts?)\b/i,
+    /\b(?:need|want|looking for|seeking|hiring)\b[^.!?\n]{0,35}\b(?:someone|somebody)\s+to\s+(?:design|make|create)\b[^.!?\n]{0,50}\b(?:posters?|banners?|flyers?|thumbnails?|logos?|business cards?|social media posts?|brand identities)\b/i,
+    /\b(?:need|want|looking for|seeking|hiring)\b[^.!?\n]{0,35}\b(?:a |an )?(?:graphic )?designer\b[^.!?\n]{0,50}\b(?:to make|to create|to design|for)\b/i,
+    /\bwho\s+(?:takes|does|is taking)\s+commissions\b/i,
+    /\banyone\s+(?:open|taking|accepting)\s+commissions\b/i
   ];
   if (buyer.some((re) => re.test(t))) return "buyer";
   return "uncertain";
 }
 
 export function scorePost(text, cfg, meta) {
-  const role = classifyLeadRole(t);
-  if (role !== "buyer") return { skip: true, reason: role === "seller" ? "seller promotion" : "no clear active buyer intent", role: role };
-
   const t = String(text || "");
+  const role = classifyLeadRole(t);
+  if (role !== "buyer") return { skip: true, reason: role === "seller" ? "seller promotion" : "no clear active buyer intent", role };
   const lower = t.toLowerCase();
   // An account whose display name says "Comms Open" is an artist advertising, not a client.
   if (meta && AD_NAME.test(String(meta.author_name || ""))) return { skip: true, reason: "author advertises commissions in their name" };
