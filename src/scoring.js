@@ -120,7 +120,7 @@ export function detectCategory(t) {
   if (/\b(?:web developer|website developer|web development|website development|web designer|website design|web design|landing page|web ?site|e-?commerce site)\b/.test(t)) return "Web development";
   if (/\b(?:app developer|app development|mobile app|booking app|software developer|software development|programmer|saas)\b/.test(t)) return "App and software development";
   if (/\blogo|branding|brand identity/.test(t)) return "Logo and branding";
-  if (/graphic design|flyer|poster|banner|business card/.test(t)) return "Graphic design";
+  if (/graphic design|flyer|poster|banner|business card|thumbnail|social media post|instagram post/.test(t)) return "Graphic design";
   if (/\b(?:furry|fursona)\b/.test(t)) return "Furry art";
   if (/\b(?:oc|ocs|character|vtuber|pfp|profile picture|avatar|emotes?|ref(?:erence)?\s*sheet|character sheet)\b/.test(t)) return "Character art";
   if (/illustrat|artist|draw|commission/.test(t)) return "Illustration";
