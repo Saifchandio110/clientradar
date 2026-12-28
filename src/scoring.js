@@ -143,6 +143,7 @@ export function classifyLeadRole(text) {
     /\bmy\s+(?:graphic\s+design\s+)?slots?\s+(?:are\s+)?(?:open|available|left)\b/i,
     /\b(?:commission|hire)\s+(?:me|us)\b/i,
     /\b(?:i|we)\s+(?:offer|sell|provide)\s+(?:(?:custom|graphic)\s+)?(?:art|artwork|design|graphic design|illustration|commissions?)(?:\s+services?)?\b/i,
+    /\b(?:i|we)\s+(?:offer|sell|provide)\s+(?:custom\s+)?(?:character|furry|digital)\s+art\b/i,
     /\b(?:i|we)\s+(?:do|make|create)\s+(?:custom\s+)?(?:logos?|posters?|banners?|flyers?|thumbnails?|social media designs?)\b/i,
     /\b(?:my|our)\s+(?:commission sheet|commission info|price list|rates|vgen|ko-?fi shop)\b/i,
     /#(?:commissionsopen|openforcommissions|artistsonbluesky)\b/i
@@ -168,8 +169,9 @@ export function classifyLeadRole(text) {
 export function scorePost(text, cfg, meta) {
   const t = String(text || "");
   const role = classifyLeadRole(t);
-  if (role !== "buyer") return { skip: true, reason: role === "seller" ? "seller promotion" : "no clear active buyer intent", role };
   const lower = t.toLowerCase();
+  // Preserve legacy scoring for uncertain discussion; hard-block only identifiable seller promotions.
+  if (role === "seller") return { skip: true, score: 0, intent: "low", reasons: ["seller promotion"], category: detectCategory(lower), role };
   // An account whose display name says "Comms Open" is an artist advertising, not a client.
   if (meta && AD_NAME.test(String(meta.author_name || ""))) return { skip: true, reason: "author advertises commissions in their name" };
   // "Anyone open for commissions?" is a client asking, so it must not hit the artist-advert filters.
@@ -199,5 +201,5 @@ export function scorePost(text, cfg, meta) {
   let intent = "low";
   if (strong && score >= 7) intent = "high";
   else if (score >= 4) intent = "medium";
-  return { skip: false, score: score, intent: intent, reasons: reasons, category: detectCategory(lower) };
+  return { skip: false, score: score, intent: intent, reasons: reasons, category: detectCategory(lower), role };
 }
