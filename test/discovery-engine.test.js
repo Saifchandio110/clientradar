@@ -36,3 +36,48 @@ test("default discovery bank includes the reported natural-language phrases", ()
   assert.ok(DEFAULT_KEYWORDS.includes("anyone know any furry artists"));
   assert.ok(DEFAULT_KEYWORDS.includes("ref sheet commission"));
 });
+
+
+import { classifyLeadRole } from "../src/scoring.js";
+
+test("accepts explicit active buyer requests and recommendations", () => {
+  for (const post of [
+    "anyone know any furry artists who would wanna do a ref sheet commission",
+    "I'm looking for an artist to make a new profile picture",
+    "I need someone to build a website for my business",
+    "Who takes commissions? I want to get a character sheet made"
+  ]) {
+    assert.equal(classifyLeadRole(post), "buyer", post);
+    assert.equal(scorePost(post, cfg, { author_name: "user" }).skip, false, post);
+  }
+});
+
+test("rejects seller advertisements even when they contain commission keywords", () => {
+  for (const post of [
+    "My commissions are open! DM me for prices",
+    "I'm taking commissions for furry ref sheets",
+    "Two commission slots available, portfolio in bio",
+    "Commission me for a custom logo",
+    "I offer custom character art"
+  ]) {
+    assert.equal(classifyLeadRole(post), "seller", post);
+    assert.equal(scorePost(post, cfg, { author_name: "artist" }).skip, true, post);
+  }
+});
+
+test("rejects completed purchases, showcases, and unclear commission chatter", () => {
+  for (const post of [
+    "Thank you for commissioning me!",
+    "Here is my new character reference sheet",
+    "I finally commissioned an artist last month",
+    "Furry ref sheets are so cool"
+  ]) {
+    assert.equal(classifyLeadRole(post), "uncertain", post);
+    assert.equal(scorePost(post, cfg, { author_name: "user" }).skip, true, post);
+  }
+});
+
+test("distinguishes a buyer asking who takes commissions from a seller taking commissions", () => {
+  assert.equal(classifyLeadRole("Anyone taking commissions? I need a new avatar"), "buyer");
+  assert.equal(classifyLeadRole("I'm taking commissions for avatars"), "seller");
+});
