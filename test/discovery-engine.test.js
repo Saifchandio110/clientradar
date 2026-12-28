@@ -73,7 +73,7 @@ test("rejects completed purchases, showcases, and unclear commission chatter", (
     "Furry ref sheets are so cool"
   ]) {
     assert.equal(classifyLeadRole(post), "uncertain", post);
-    assert.equal(scorePost(post, cfg, { author_name: "user" }).skip, true, post);
+    assert.equal(scorePost(post, cfg, { author_name: "user" }).intent, "low", post);
   }
 });
 
