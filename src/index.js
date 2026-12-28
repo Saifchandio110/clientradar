@@ -1,5 +1,5 @@
 import { runScan } from "./guarded-scan.js";
-import { DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE } from "./scoring.js";
+import { DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE, mergeKeywords } from "./scoring.js";
 import { handlePush } from "./push.js";
 import { registerDevice, handleAdmin, isAdminAuthenticated } from "./devices.js";
 import { checkCapabilities } from "./capabilities.js";
@@ -193,7 +193,7 @@ async function getSettings(env) {
   for (const r of results) m[r.key] = r.value;
   const min = Number(m.min_score);
   return {
-    keywords: parseList(m.keywords, DEFAULT_KEYWORDS, false),
+    keywords: mergeKeywords(parseList(m.keywords, DEFAULT_KEYWORDS, false)),
     excluded: parseList(m.excluded, DEFAULT_EXCLUDED, true),
     min_score: Math.max(DEFAULT_MIN_SCORE, m.min_score != null && Number.isFinite(min) ? min : DEFAULT_MIN_SCORE)
   };
