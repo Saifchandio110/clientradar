@@ -1,5 +1,5 @@
 import { normalizePost } from "../public/bluesky.js";
-import { scorePost, DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE } from "./scoring.js";
+import { scorePost, DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE, mergeKeywords } from "./scoring.js";
 import { notifyNew } from "./push.js";
 
 const PDS = "https://bsky.social/xrpc";
@@ -148,7 +148,7 @@ async function loadSettings(db) {
   let last = {};
   try { last = JSON.parse(m.phrase_last_run || "{}") || {}; } catch (e) {}
   return {
-    keywords: parseList(m.keywords, DEFAULT_KEYWORDS, false),
+    keywords: mergeKeywords(parseList(m.keywords, DEFAULT_KEYWORDS, false)),
     excluded: parseList(m.excluded, DEFAULT_EXCLUDED, true),
     // Never go below the default: scores under 4 are the 'Low' junk leads.
     minScore: Math.max(DEFAULT_MIN_SCORE, m.min_score != null && Number.isFinite(min) ? min : DEFAULT_MIN_SCORE),
@@ -163,7 +163,7 @@ async function loadSettings(db) {
 
 // One-time clean-up: when the scoring rules change, re-check posts already saved (except ones you saved yourself)
 // so old junk leads disappear. Raise SCORING_VERSION whenever scoring.js changes in a big way.
-const SCORING_VERSION = "2";
+const SCORING_VERSION = "3";
 async function rescoreOnce(db, cfg) {
   const row = await db.prepare("SELECT value FROM settings WHERE key = 'scoring_version'").first();
   if (row && row.value === SCORING_VERSION) return;
