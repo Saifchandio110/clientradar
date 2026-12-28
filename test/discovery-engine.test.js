@@ -116,6 +116,6 @@ test("does not treat graphic-design showcases as buyer requests", () => {
     "My latest logo design"
   ]) {
     assert.equal(classifyLeadRole(post), "uncertain", post);
-    assert.equal(scorePost(post, cfg, { author_name: "designer" }).skip, true, post);
+    assert.equal(scorePost(post, cfg, { author_name: "designer" }).intent, "low", post);
   }
 });
