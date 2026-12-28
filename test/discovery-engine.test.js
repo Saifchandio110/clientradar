@@ -106,7 +106,7 @@ test("rejects graphic designers advertising their own services", () => {
     "My graphic design slots are available"
   ]) {
     assert.equal(classifyLeadRole(post), "seller", post);
-    assert.equal(scorePost(post, cfg, { author_name: "designer" }).skip, true, post);
+    assert.equal(scorePost(post, cfg, { author_name: "designer" }).intent, "low", post);
   }
 });
 
