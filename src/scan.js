@@ -163,7 +163,7 @@ async function loadSettings(db) {
 
 // One-time clean-up: when the scoring rules change, re-check posts already saved (except ones you saved yourself)
 // so old junk leads disappear. Raise SCORING_VERSION whenever scoring.js changes in a big way.
-const SCORING_VERSION = "3";
+const SCORING_VERSION = "4";
 async function rescoreOnce(db, cfg) {
   const row = await db.prepare("SELECT value FROM settings WHERE key = 'scoring_version'").first();
   if (row && row.value === SCORING_VERSION) return;
