@@ -5,6 +5,11 @@ export const DEFAULT_KEYWORDS = [
   "need an illustrator", "want to commission", "looking for a graphic designer",
   "need a logo designer", "need a book cover", "custom profile picture",
   "paid commission", "commission an artist",
+  "furry artists", "furry artist", "furry art commission",
+  "furry artist commission", "ref sheet commission",
+  "character reference sheet", "character ref sheet",
+  "fursona reference sheet", "looking for furry artist",
+  "anyone know any furry artists", "need a fursona ref sheet",
   "looking for a web developer", "need a web developer", "website developer wanted",
   "need someone to build a website", "need someone to build an app",
   "looking for an app developer", "looking for a software developer",
@@ -16,6 +21,18 @@ export const DEFAULT_EXCLUDED = [
   "commissionsopen", "commission open", "commissions are open", "#artistsofbluesky"
 ];
 export const DEFAULT_MIN_SCORE = 4;
+
+// Keep user-added phrases while automatically adding new built-in discovery coverage.
+export function mergeKeywords(saved, defaults = DEFAULT_KEYWORDS) {
+  const out = [];
+  const seen = new Set();
+  for (const item of [...(Array.isArray(saved) ? saved : []), ...defaults]) {
+    const phrase = String(item || "").trim();
+    const key = phrase.toLowerCase();
+    if (phrase.length >= 2 && !seen.has(key)) { seen.add(key); out.push(phrase); }
+  }
+  return out;
+}
 
 // Scoring weights: edit the numbers here to tune the app.
 // strong: true marks a signal that can make a post HIGH intent (together with score 7+).
@@ -30,6 +47,8 @@ export const POSITIVE = [
   { re: /\b(?:want|need|wanna|hoping|trying|looking) to get\b[^.!?\n]{0,40}\b(?:drawn|designed|illustrated|commissioned)\b/i, w: 4, strong: true, label: "wants to get something drawn or designed" },
   { re: /\bwho(?:'|’)?s\b[^.!?\n]{0,20}\b(?:open|taking|accepting|available)\b|\bany (?:artists?|illustrators?|designers?)\b[^.!?\n]{0,25}\b(?:open|taking|accepting|available)\b/i, w: 4, label: "asking which artists are open" },
   { re: /\b(?:anyone|anybody|someone|somebody|y(?:'|’)?all|you|guys)\b[^.!?\n]{0,12}\b(?:know|knows|recommend)\b[^.!?\n]{0,25}\b(?:an?|any|good) (?:good |great |talented |affordable |cheap )?(?:artists?|illustrators?|designers?)\b|\bartist (?:recs?|recommendations)\b/i, w: 4, label: "asking for an artist recommendation" },
+  { re: /\b(?:furry|fursona|character)\b[^.!?\n]{0,35}\b(?:ref(?:erence)?\s*sheet|character sheet)\b|\b(?:ref(?:erence)?\s*sheet|character sheet)\b[^.!?\n]{0,35}\b(?:furry|fursona|character)\b/i, w: 3, strong: true, label: "specific furry or character reference-sheet project" },
+  { re: /\b(?:ref(?:erence)?\s*sheet|character sheet|fursona)\b[^.!?\n]{0,35}\bcommission\w*\b|\bcommission\w*\b[^.!?\n]{0,35}\b(?:ref(?:erence)?\s*sheet|character sheet|fursona)\b/i, w: 4, strong: true, label: "reference-sheet commission" },
   { re: /\b(?:dm|message|send)\b[^.!?\n]{0,12}\b(?:your|ur) (?:portfolios?|rates|prices|quotes?|examples|samples)\b/i, w: 3, label: "asks artists to send portfolio or rates" },
   { re: /\b(?:can|could|does) (?:anyone|someone|somebody)\b[^.!?\n]{0,30}\b(?:recommend|suggest|draw|design|make)\b/i, w: 3, label: "asking for recommendations or help" },
   { re: /\b(?:recommend(?:ations?)?|recs?|suggestions?)\b[^.!?\n]{0,40}\b(?:artist|illustrator|designer)\b/i, w: 3, label: "seeking recommendations" },
@@ -91,7 +110,8 @@ export function detectCategory(t) {
   if (/\b(?:app developer|app development|mobile app|booking app|software developer|software development|programmer|saas)\b/.test(t)) return "App and software development";
   if (/\blogo|branding|brand identity/.test(t)) return "Logo and branding";
   if (/graphic design|flyer|poster|banner|business card/.test(t)) return "Graphic design";
-  if (/\b(?:oc|ocs|character|fursona|vtuber|pfp|profile picture|avatar|emotes?)\b/.test(t)) return "Character art";
+  if (/\b(?:furry|fursona)\b/.test(t)) return "Furry art";
+  if (/\b(?:oc|ocs|character|vtuber|pfp|profile picture|avatar|emotes?|ref(?:erence)?\s*sheet|character sheet)\b/.test(t)) return "Character art";
   if (/illustrat|artist|draw|commission/.test(t)) return "Illustration";
   return "Other";
 }
