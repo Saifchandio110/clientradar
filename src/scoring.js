@@ -138,7 +138,9 @@ export function classifyLeadRole(text) {
     /\b(?:my |our )?(?:commissions?|comms?)\s+(?:are\s+)?(?:open|closed|available)\b/i,
     /\b(?:i'?m|i am|we'?re|we are)\s+(?:now\s+)?(?:taking|accepting|opening)\s+(?:new\s+)?commissions?\b/i,
     /\b(?:slots?|commission slots?)\s+(?:are\s+)?(?:open|available|left)\b/i,
-    /\b(?:dm|message)\s+(?:me|us)\s+for\s+(?:prices|rates|commissions?|a quote)\b/i,
+    /\b(?:dm|message)\s+(?:me|us)\s+for\s+(?:prices|rates|commissions?|a quote|(?:logo|poster|banner|flyer|graphic)\s+design\s+prices)\b/i,
+    /\boffering\s+(?:graphic\s+)?design\s+services\b/i,
+    /\bmy\s+(?:graphic\s+design\s+)?slots?\s+(?:are\s+)?(?:open|available|left)\b/i,
     /\b(?:commission|hire)\s+(?:me|us)\b/i,
     /\b(?:i|we)\s+(?:offer|sell|provide)\s+(?:(?:custom|graphic)\s+)?(?:art|artwork|design|graphic design|illustration|commissions?)(?:\s+services?)?\b/i,
     /\b(?:i|we)\s+(?:do|make|create)\s+(?:custom\s+)?(?:logos?|posters?|banners?|flyers?|thumbnails?|social media designs?)\b/i,
@@ -154,6 +156,7 @@ export function classifyLeadRole(text) {
     /\b(?:anyone|anybody|someone|somebody)\s+(?:know|knows|recommend|recommendation)\b[^.!?\n]{0,100}\b(?:artists?|illustrators?|designers?|developers?)\b/i,
     /\b(?:need|looking for|seeking|hiring)\b[^.!?\n]{0,70}\b(?:artist|illustrator|designer|developer|programmer|logo|website|app|poster|banner|flyer|thumbnail|business card|brand identity|social media posts?)\b/i,
     /\b(?:need|want|looking for|seeking|hiring)\b[^.!?\n]{0,35}\b(?:someone|somebody)\s+to\s+(?:design|make|create)\b[^.!?\n]{0,50}\b(?:posters?|banners?|flyers?|thumbnails?|logos?|business cards?|social media posts?|brand identities)\b/i,
+    /\b(?:looking|want|need)\s+to\s+hire\s+(?:someone|somebody|a|an)\b[^.!?\n]{0,45}\b(?:design|make|create)\b[^.!?\n]{0,35}\b(?:posters?|banners?|flyers?|thumbnails?|logos?|business cards?|social media posts?)\b/i,
     /\b(?:need|want|looking for|seeking|hiring)\b[^.!?\n]{0,35}\b(?:a |an )?(?:graphic )?designer\b[^.!?\n]{0,50}\b(?:to make|to create|to design|for)\b/i,
     /\bwho\s+(?:takes|does|is taking)\s+commissions\b/i,
     /\banyone\s+(?:open|taking|accepting)\s+commissions\b/i
