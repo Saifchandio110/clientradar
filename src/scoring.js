@@ -94,6 +94,7 @@ export const NEGATIVE = [
   { re: /\b(?:can(?:'|’)?t (?:afford|warrant)|cannot afford|someday|one day|wish i could|once the holidays|when i have (?:the )?money)\b/i, w: -3, label: "not ready to hire yet" },
   { re: /\b(?:tutorial|how to draw|speed ?paint|time-?lapse|art tips)\b/i, w: -4, label: "tutorial or process content" },
   { re: /\b(?:i (?:just )?(?:drew|painted|finished)|here(?:'|’)?s my|my (?:latest|new) (?:art|drawing|piece))\b/i, w: -3, label: "sharing own artwork" },
+  { re: /\b(?:here(?:'|’)?s|here is)\s+(?:my\s+)?(?:new\s+)?(?:a\s+|an\s+)?(?:character\s+)?(?:reference sheet|ref sheet|poster|logo design)\b|\bmy latest (?:logo|poster|banner|flyer|graphic design)\b|\b(?:i|we) (?:finally )?commissioned an? (?:artist|illustrator|designer)\b|\b(?:ref(?:erence)? sheets?|character sheets?)\b[^.!?\n]{0,25}\b(?:are|look|seem)\s+(?:so )?(?:cool|cute|awesome|great)\b/i, w: -8, label: "showcase, completed commission, or artwork discussion" },
   { re: /\btattoo\s+artists?\b/i, w: -10, label: "physical tattoo service, not digital artwork" },
   { re: /\b(?:designer|artist)\s+(?:jacket|clothes|clothing|fashion|shoes|bag)\b|\b(?:jacket|clothing|fashion item)\b[^.!?\n]{0,30}\bdesigner\b/i, w: -10, label: "looking for a physical product, not a creative service" },
   { re: /\b(?:spotify|music)\b[^.!?\n]{0,35}\bartist\b|\bartist\b[^.!?\n]{0,35}\b(?:spotify|music to listen)\b/i, w: -10, label: "looking for music, not an artist service" },
@@ -120,7 +121,7 @@ export function detectCategory(t) {
   if (/\b(?:web developer|website developer|web development|website development|web designer|website design|web design|landing page|web ?site|e-?commerce site)\b/.test(t)) return "Web development";
   if (/\b(?:app developer|app development|mobile app|booking app|software developer|software development|programmer|saas)\b/.test(t)) return "App and software development";
   if (/\blogo|branding|brand identity/.test(t)) return "Logo and branding";
-  if (/graphic design|flyer|poster|banner|business card/.test(t)) return "Graphic design";
+  if (/graphic design|flyer|poster|banner|business card|thumbnail|social media post|instagram post/.test(t)) return "Graphic design";
   if (/\b(?:furry|fursona)\b/.test(t)) return "Furry art";
   if (/\b(?:oc|ocs|character|vtuber|pfp|profile picture|avatar|emotes?|ref(?:erence)?\s*sheet|character sheet)\b/.test(t)) return "Character art";
   if (/illustrat|artist|draw|commission/.test(t)) return "Illustration";
@@ -131,9 +132,47 @@ export function detectCategory(t) {
 const CLIENT_ASK = /\b(?:anyone|anybody|any artists?|someone|somebody|who(?:'|’)?s|who is)\b[^.!?\n]{0,30}\b(?:open|taking|accepting|available|for hire)\b/i;
 const AD_NAME = /\b(?:comms?|commissions?)\s*(?:are\s*)?(?:open|available)\b|\bopen\s*for\s*(?:comms?|commissions?)\b|\bfor hire\b/i;
 
+// ClientRadar is a buyer-lead finder: seller promotions and non-actionable discussion never enter the feed.
+export function classifyLeadRole(text) {
+  const t = String(text || "");
+  const seller = [
+    /\b(?:my |our )?(?:commissions?|comms?)\s+(?:are\s+)?(?:open|closed|available)\b/i,
+    /\b(?:i'?m|i am|we'?re|we are)\s+(?:now\s+)?(?:taking|accepting|opening)\s+(?:new\s+)?commissions?\b/i,
+    /\b(?:slots?|commission slots?)\s+(?:are\s+)?(?:open|available|left)\b/i,
+    /\b(?:dm|message)\s+(?:me|us)\s+for\s+(?:prices|rates|commissions?|a quote|(?:logo|poster|banner|flyer|graphic)\s+design\s+prices)\b/i,
+    /\boffering\s+(?:graphic\s+)?design\s+services\b/i,
+    /\bmy\s+(?:graphic\s+design\s+)?slots?\s+(?:are\s+)?(?:open|available|left)\b/i,
+    /\b(?:commission|hire)\s+(?:me|us)\b/i,
+    /\b(?:i|we)\s+(?:offer|sell|provide)\s+(?:(?:custom|graphic)\s+)?(?:art|artwork|design|graphic design|illustration|commissions?)(?:\s+services?)?\b/i,
+    /\b(?:i|we)\s+(?:offer|sell|provide)\s+(?:custom\s+)?(?:character|furry|digital)\s+art\b/i,
+    /\b(?:i|we)\s+(?:do|make|create)\s+(?:custom\s+)?(?:logos?|posters?|banners?|flyers?|thumbnails?|social media designs?)\b/i,
+    /\b(?:my|our)\s+(?:commission sheet|commission info|price list|rates|vgen|ko-?fi shop)\b/i,
+    /#(?:commissionsopen|openforcommissions|artistsonbluesky)\b/i
+  ];
+  if (seller.some((re) => re.test(t))) return "seller";
+
+  const buyer = [
+    /\b(?:looking|searching|seeking|hunting)\s+for\s+(?:an?\s+|some\s+|any\s+)?(?:furry\s+)?(?:artists?|illustrators?|designers?|developers?|programmers?)\b/i,
+    /\b(?:need|want|wanna|would like)\s+(?:to\s+)?(?:commission|hire)\b/i,
+    /\b(?:want|need|looking)\s+to\s+get\b[^.!?\n]{0,50}\b(?:drawn|designed|made|built)\b/i,
+    /\b(?:anyone|anybody|someone|somebody)\s+(?:know|knows|recommend|recommendation)\b[^.!?\n]{0,100}\b(?:artists?|illustrators?|designers?|developers?)\b/i,
+    /\b(?:need|looking for|seeking|hiring)\b[^.!?\n]{0,70}\b(?:artist|illustrator|designer|developer|programmer|logo|website|app|poster|banner|flyer|thumbnail|business card|brand identity|social media posts?)\b/i,
+    /\b(?:need|want|looking for|seeking|hiring)\b[^.!?\n]{0,35}\b(?:someone|somebody)\s+to\s+(?:design|make|create)\b[^.!?\n]{0,50}\b(?:posters?|banners?|flyers?|thumbnails?|logos?|business cards?|social media posts?|brand identities)\b/i,
+    /\b(?:looking|want|need)\s+to\s+hire\s+(?:someone|somebody|a|an)\b[^.!?\n]{0,45}\b(?:design|make|create)\b[^.!?\n]{0,35}\b(?:posters?|banners?|flyers?|thumbnails?|logos?|business cards?|social media posts?)\b/i,
+    /\b(?:need|want|looking for|seeking|hiring)\b[^.!?\n]{0,35}\b(?:a |an )?(?:graphic )?designer\b[^.!?\n]{0,50}\b(?:to make|to create|to design|for)\b/i,
+    /\bwho\s+(?:takes|does|is taking)\s+commissions\b/i,
+    /\banyone\s+(?:open|taking|accepting)\s+commissions\b/i
+  ];
+  if (buyer.some((re) => re.test(t))) return "buyer";
+  return "uncertain";
+}
+
 export function scorePost(text, cfg, meta) {
   const t = String(text || "");
+  const role = classifyLeadRole(t);
   const lower = t.toLowerCase();
+  // Preserve legacy scoring for uncertain discussion; hard-block only identifiable seller promotions.
+  if (role === "seller") return { skip: true, score: 0, intent: "low", reasons: ["seller promotion"], category: detectCategory(lower), role };
   // An account whose display name says "Comms Open" is an artist advertising, not a client.
   if (meta && AD_NAME.test(String(meta.author_name || ""))) return { skip: true, reason: "author advertises commissions in their name" };
   // "Anyone open for commissions?" is a client asking, so it must not hit the artist-advert filters.
@@ -163,5 +202,5 @@ export function scorePost(text, cfg, meta) {
   let intent = "low";
   if (strong && score >= 7) intent = "high";
   else if (score >= 4) intent = "medium";
-  return { skip: false, score: score, intent: intent, reasons: reasons, category: detectCategory(lower) };
+  return { skip: false, score: score, intent: intent, reasons: reasons, category: detectCategory(lower), role };
 }
