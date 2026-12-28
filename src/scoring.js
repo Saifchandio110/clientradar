@@ -24,12 +24,23 @@ export const DEFAULT_MIN_SCORE = 4;
 
 // Keep user-added phrases while automatically adding new built-in discovery coverage.
 export function mergeKeywords(saved, defaults = DEFAULT_KEYWORDS) {
-  const out = [];
-  const seen = new Set();
-  for (const item of [...(Array.isArray(saved) ? saved : []), ...defaults]) {
-    const phrase = String(item || "").trim();
-    const key = phrase.toLowerCase();
-    if (phrase.length >= 2 && !seen.has(key)) { seen.add(key); out.push(phrase); }
+  if (!Array.isArray(saved)) return defaults;
+  // A short/custom query list is intentional (and is used by manual scan setups).
+  // Only upgrade lists recognizably based on the previous built-in defaults.
+  const legacyDefaults = defaults.filter((phrase) =>
+    !["furry artists", "furry artist", "furry art commission", "furry artist commission",
+      "ref sheet commission", "character reference sheet", "character ref sheet",
+      "fursona reference sheet", "looking for furry artist",
+      "anyone know any furry artists", "need a fursona ref sheet"].includes(phrase)
+  );
+  const normalized = new Set(saved.map((x) => String(x || "").trim().toLowerCase()));
+  const legacyMatches = legacyDefaults.filter((phrase) => normalized.has(phrase.toLowerCase())).length;
+  if (legacyMatches < 3) return saved;
+  const out = [...saved];
+  const seen = new Set(out.map((x) => String(x || "").trim().toLowerCase()));
+  for (const phrase of defaults) {
+    const key = String(phrase).trim().toLowerCase();
+    if (!seen.has(key)) { seen.add(key); out.push(phrase); }
   }
   return out;
 }
