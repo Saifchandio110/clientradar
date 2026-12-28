@@ -81,3 +81,41 @@ test("distinguishes a buyer asking who takes commissions from a seller taking co
   assert.equal(classifyLeadRole("Anyone taking commissions? I need a new avatar"), "buyer");
   assert.equal(classifyLeadRole("I'm taking commissions for avatars"), "seller");
 });
+
+
+test("accepts graphic-design buyers across common project wording", () => {
+  for (const post of [
+    "I need someone to design a poster for my event",
+    "Looking for a graphic designer for social media banners",
+    "Need a logo and business card for my new business",
+    "Can anyone recommend a thumbnail designer?",
+    "Looking to hire someone to make flyers",
+    "Need a designer for Instagram posts"
+  ]) {
+    assert.equal(classifyLeadRole(post), "buyer", post);
+    const result = scorePost(post, cfg, { author_name: "customer" });
+    assert.equal(result.skip, false, post);
+  }
+});
+
+test("rejects graphic designers advertising their own services", () => {
+  for (const post of [
+    "I make posters and banners, commissions open",
+    "DM me for logo design prices",
+    "Offering graphic design services",
+    "My graphic design slots are available"
+  ]) {
+    assert.equal(classifyLeadRole(post), "seller", post);
+    assert.equal(scorePost(post, cfg, { author_name: "designer" }).skip, true, post);
+  }
+});
+
+test("does not treat graphic-design showcases as buyer requests", () => {
+  for (const post of [
+    "Here's a poster I designed",
+    "My latest logo design"
+  ]) {
+    assert.equal(classifyLeadRole(post), "uncertain", post);
+    assert.equal(scorePost(post, cfg, { author_name: "designer" }).skip, true, post);
+  }
+});
