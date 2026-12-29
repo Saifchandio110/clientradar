@@ -119,3 +119,41 @@ test("does not treat graphic-design showcases as buyer requests", () => {
     assert.equal(scorePost(post, cfg, { author_name: "designer" }).intent, "low", post);
   }
 });
+
+
+test("rejects mentorship, critique, accountability and coaching requests as non-buyers", () => {
+  const post = "I need an artist person to sit over my shoulder and scrutinize everything I do like a teacher. Tell me why it's wrong so I can improve";
+  assert.equal(classifyLeadRole(post), "uncertain");
+  const result = scorePost(post, cfg, { author_name: "user" });
+  assert.equal(result.skip, true);
+  assert.equal(result.intent, "low");
+});
+
+test("rejects showcase and commission-promotion examples from the live feed", () => {
+  const posts = [
+    "Created this custom fursona reference sheet for a friend who was completely new to the furry community",
+    "Here's an example of each type of commission I'm offering - B/W Sketch, Color Sketch, Character Reference Sheet and Full Painting",
+    "Kenry Hardy 3.0 Ref 2024! Made by me. First time drawing a full fursona reference sheet",
+    "Ref Sheet Commission for @potionvtuber!! She's so cute",
+    "Wolf character reference sheet: black, red and silver, with a range of expressions",
+    "Colour Sketch Commission for RebelSqurl of the character Diana Artemis"
+  ];
+  for (const post of posts) {
+    const result = scorePost(post, cfg, { author_name: "artist" });
+    assert.equal(result.skip, true, post);
+    assert.notEqual(result.role, "buyer", post);
+  }
+});
+
+test("accepts direct natural-language art requests that do not say commission", () => {
+  for (const post of [
+    "I need someone to draw fanart and write a fanfic of this",
+    "Need someone to draw a Portland group having an argument",
+    "I'm looking for someone to draw me as a cartoon",
+    "Need someone to draw Pokémon fanart"
+  ]) {
+    const result = scorePost(post, cfg, { author_name: "customer" });
+    assert.equal(result.skip, false, post);
+    assert.equal(result.role, "buyer", post);
+  }
+});
