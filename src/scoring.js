@@ -147,7 +147,7 @@ export function classifyLeadRole(text) {
     /\bthanks?\b[^.!?\n]{0,100}\b(?:sorted this out|found someone|responded positively)\b/i,
     /\b(?:i saw your post|saw your post)\b[^.!?\n]{0,120}\b(?:share|send)\b[^.!?\n]{0,30}\b(?:examples|portfolio|work)\b/i,
     /\b(?:vgen|artist)\s+(?:code|invite code)\b/i,
-    /\b(?:calendar|calendars)\b[^.!?\n]{0,100}\b(?:links?|recommendations?|share)\b/i,
+    /\b(?:calendar|calendars)\b[\s\S]{0,180}\b(?:links?|recommendations?|share)\b/i,
     /\blooking for an? illustrator for your book\b|\bas a self-published author\b/i,
     /\bneed someone to draw this[.!?]?\s*$/i,
     /\b(?:is this evil|is this bad)\b[^.!?\n]{0,70}\blooking for an? (?:artist|illustrator|designer)\b/i,
