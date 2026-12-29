@@ -145,7 +145,7 @@ export function classifyLeadRole(text) {
     /\b(?:maybe|possibly)\s+looking for\b[^.!?\n]{0,70}\b(?:collab|collaborat)\w*/i,
     /\bwhenever i make a post looking for\b/i,
     /\bthanks?\b[^.!?\n]{0,100}\b(?:sorted this out|found someone|responded positively)\b/i,
-    /\b(?:i saw your post|saw your post)\b[^.!?\n]{0,220}\b(?:share|send)\b[^.!?\n]{0,45}\b(?:examples|portfolio|work)\b/i,
+    /\b(?:i saw your post|saw your post)\b[\s\S]{0,220}\b(?:share|send)\b[^.!?\n]{0,45}\b(?:examples|portfolio|work)\b/i,
     /\b(?:vgen|artist)\s+(?:code|invite code)\b/i,
     /\b(?:calendar|calendars)\b[\s\S]{0,180}\b(?:links?|recommendations?|share)\b/i,
     /\blooking for an? illustrator for your book\b|\bas a self-published author\b/i,
