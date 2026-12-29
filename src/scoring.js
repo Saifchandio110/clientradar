@@ -135,6 +135,26 @@ const AD_NAME = /\b(?:comms?|commissions?)\s*(?:are\s*)?(?:open|available)\b|\bo
 // ClientRadar is a buyer-lead finder: seller promotions and non-actionable discussion never enter the feed.
 export function classifyLeadRole(text) {
   const t = String(text || "");
+
+  // Coaching, critique and free-feedback requests are not buyers of creative deliverables.
+  const nonBuyer = [
+    /\b(?:mentor(?:ship)?|coach(?:ing)?|tutor(?:ing)?|teach(?:ing)?|accountability)\b/i,
+    /\b(?:critique|criticize|scrutinize|feedback|review|look over|give me notes|tell me what(?:'|’)s wrong)\b/i,
+    /\b(?:sit over my shoulder|hold me accountable|keep me drawing|make me draw|watch me work)\b/i,
+    /\b(?:prototype|proof of concept)\b[^.!?\n]{0,100}\b(?:review|feedback|critique|look at|suggest changes)\b/i,
+    /\b(?:maybe|possibly)\s+looking for\b[^.!?\n]{0,70}\b(?:collab|collaborat)\w*/i,
+    /\bwhenever i make a post looking for\b/i,
+    /\bthanks?\b[^.!?\n]{0,100}\b(?:sorted this out|found someone|responded positively)\b/i,
+    /\b(?:i saw your post|saw your post)\b[^.!?\n]{0,120}\b(?:share|send)\b[^.!?\n]{0,30}\b(?:examples|portfolio|work)\b/i,
+    /\b(?:vgen|artist)\s+(?:code|invite code)\b/i,
+    /\b(?:calendar|calendars)\b[^.!?\n]{0,100}\b(?:links?|recommendations?|share)\b/i,
+    /\blooking for an? illustrator for your book\b|\bas a self-published author\b/i,
+    /\bneed someone to draw this[.!?]?\s*$/i,
+    /\b(?:is this evil|is this bad)\b[^.!?\n]{0,70}\blooking for an? (?:artist|illustrator|designer)\b/i,
+    /\b(?:i'?m thinking|im thinking|i thought about|i'?m considering)\b[^.!?\n]{0,100}\b(?:offering|selling|taking commissions|doing commissions)\b/i
+  ];
+  if (nonBuyer.some((re) => re.test(t))) return "uncertain";
+
   const seller = [
     /\b(?:my |our )?(?:commissions?|comms?)\s+(?:are\s+)?(?:open|closed|available)\b/i,
     /\b(?:i'?m|i am|we'?re|we are)\s+(?:now\s+)?(?:taking|accepting|opening)\s+(?:new\s+)?commissions?\b/i,
@@ -157,6 +177,7 @@ export function classifyLeadRole(text) {
     /\b(?:want|need|looking)\s+to\s+get\b[^.!?\n]{0,50}\b(?:drawn|designed|made|built)\b/i,
     /\b(?:anyone|anybody|someone|somebody)\s+(?:know|knows|recommend|recommendation)\b[^.!?\n]{0,100}\b(?:artists?|illustrators?|designers?|developers?)\b/i,
     /\b(?:need|looking for|seeking|hiring)\b[^.!?\n]{0,70}\b(?:artist|illustrator|designer|developer|programmer|logo|website|app|poster|banner|flyer|thumbnail|business card|brand identity|social media posts?)\b/i,
+    /\b(?:need|looking for|want|wanting|seeking|hiring)\b[^.!?\n]{0,45}\b(?:someone|somebody|anyone)\b[^.!?\n]{0,35}\b(?:to draw|draw|illustrate|paint|create|make|design|animate|sketch)\b/i,
     /\b(?:need|want|looking for|seeking|hiring)\b[^.!?\n]{0,35}\b(?:someone|somebody)\s+to\s+(?:design|make|create)\b[^.!?\n]{0,50}\b(?:posters?|banners?|flyers?|thumbnails?|logos?|business cards?|social media posts?|brand identities)\b/i,
     /\b(?:looking|want|need)\s+to\s+hire\s+(?:someone|somebody|a|an)\b[^.!?\n]{0,45}\b(?:design|make|create)\b[^.!?\n]{0,35}\b(?:posters?|banners?|flyers?|thumbnails?|logos?|business cards?|social media posts?)\b/i,
     /\b(?:need|want|looking for|seeking|hiring)\b[^.!?\n]{0,35}\b(?:a |an )?(?:graphic )?designer\b[^.!?\n]{0,50}\b(?:to make|to create|to design|for)\b/i,
@@ -171,8 +192,9 @@ export function scorePost(text, cfg, meta) {
   const t = String(text || "");
   const role = classifyLeadRole(t);
   const lower = t.toLowerCase();
-  // Preserve legacy scoring for uncertain discussion; hard-block only identifiable seller promotions.
-  if (role === "seller") return { skip: true, score: 0, intent: "low", reasons: ["seller promotion"], category: detectCategory(lower), role };
+  // Only a clearly identified active buyer request is eligible for the feed.
+  // Unknown intent must not be promoted by keyword points alone.
+  if (role !== "buyer") return { skip: true, score: 0, intent: "low", reasons: [role === "seller" ? "seller promotion" : "no clear active buyer intent"], category: detectCategory(lower), role };
   // An account whose display name says "Comms Open" is an artist advertising, not a client.
   if (meta && AD_NAME.test(String(meta.author_name || ""))) return { skip: true, reason: "author advertises commissions in their name" };
   // "Anyone open for commissions?" is a client asking, so it must not hit the artist-advert filters.
