@@ -11,6 +11,8 @@ test("user-provided creative buyer examples remain discoverable", () => {
   assert.ok(buyers.length >= 15, "fixture should contain a meaningful creative-buyer sample");
   for (const post of buyers) {
     const result = scorePost(post.text, cfg, { author_name: "", is_reply: false });
+    assert.equal(result.role, "buyer", post.id + " must be classified as a buyer");
+    assert.equal(result.skip, false, post.id + " must remain eligible for the feed");
     assert.notEqual(result.intent, "low", post.id + " should remain discoverable; got " + result.score + " (" + result.reasons.join(", ") + ")");
   }
 });
@@ -19,6 +21,7 @@ test("sellers, discussion, irrelevant posts and uncertain requests stay below bu
   const nonBuyers = fixture.posts.filter(p => p.expected !== "CREATIVE_BUYER");
   for (const post of nonBuyers) {
     const result = scorePost(post.text, cfg, { author_name: "", is_reply: false });
+    assert.equal(result.skip, true, post.id + " must be excluded from the buyer feed");
     assert.equal(result.intent, "low", post.id + " should not be promoted as a buyer; got " + result.score + " (" + result.reasons.join(", ") + ")");
   }
 });
