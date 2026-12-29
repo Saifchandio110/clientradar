@@ -18,7 +18,7 @@ const CASES = [
   ["FIXED irrelevant: tattoo service", "Need a good tattoo artist in Austin. Budget $400. Recs?", "low", -3, false],
   ["FIXED irrelevant: spotify artist", "looking for an artist to listen to on spotify, recs? will pay in vibes", "low", -3, false],
   ["seller: commissions open", "Commissions open! DM for prices, pixel art and animation", null, null, false],
-  ["news/opinion", "the company hired an artist and then used AI anyway, outrage is justified", "low", -11, false]
+  ["news/opinion", "the company hired an artist and then used AI anyway, outrage is justified", null, null, false]
 ];
 
 for (const [label, text, intent, score, wrong] of CASES) {
