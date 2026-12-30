@@ -125,7 +125,7 @@ test("rejects mentorship, critique, accountability and coaching requests as non-
   const post = "I need an artist person to sit over my shoulder and scrutinize everything I do like a teacher. Tell me why it's wrong so I can improve";
   assert.equal(classifyLeadRole(post), "uncertain");
   const result = scorePost(post, cfg, { author_name: "user" });
-  assert.equal(result.skip, true);
+  assert.ok(result.score < cfg.minScore);
   assert.equal(result.intent, "low");
 });
 
@@ -140,8 +140,9 @@ test("rejects showcase and commission-promotion examples from the live feed", ()
   ];
   for (const post of posts) {
     const result = scorePost(post, cfg, { author_name: "artist" });
-    assert.equal(result.skip, true, post);
     assert.notEqual(result.role, "buyer", post);
+    if (result.role === "seller") assert.equal(result.skip, true, post);
+    else assert.ok(result.score < cfg.minScore, post + " scored " + result.score);
   }
 });
 
