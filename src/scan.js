@@ -3,7 +3,7 @@ import { scorePost, DEFAULT_KEYWORDS, DEFAULT_EXCLUDED, DEFAULT_MIN_SCORE, merge
 import { notifyNew } from "./push.js";
 
 const PDS = "https://bsky.social/xrpc";
-const PHRASES_PER_SCAN = 8;
+const PHRASES_PER_SCAN = 16;
 const MAX_PAGES = 2;
 const PAGE_LIMIT = 100;          // B5: Bluesky allows up to 100 results per page
 const REQUEST_TIMEOUT_MS = 10000; // B8: never wait forever on Bluesky
@@ -202,7 +202,7 @@ async function searchPage(jwt, phrase, cursor, since, ctx, until) {
   } else {
     const clean = cleanPhrase(phrase);
     if (clean.length < 2) return { error: "bad_query", message: "keyword is empty after removing quote characters" };
-    u.searchParams.set("q", '"' + clean + '"');
+    u.searchParams.set("q", clean);
   }
   u.searchParams.set("sort", "latest");
   u.searchParams.set("limit", String(PAGE_LIMIT));
