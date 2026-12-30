@@ -104,6 +104,7 @@ export const NEGATIVE = [
   { re: /\bwhen commissioning an artist\b|\bdo you need a publisher\b|\bself-publish through your own accounts\b|\bour hire room is free\b/i, w: -10, label: "general advice or service promotion, not a buyer request" },
   { re: /\b(?:before|prior to)\s+(?:i|we)\s+(?:hire|commission|pay)\b[^.!?\n]{0,100}\b(?:artist|illustrator|designer)\b/i, w: -6, label: "considering a future hire after project validation" },
   { re: /\b(?:as an artist|for the coming year)\b[^.!?\n]{0,100}\b(?:what i need to do|my goals|art goals)\b/i, w: -8, label: "artist discussing personal goals" },
+  { re: /\bwhat i need to do as an artist\b|\bponder(?:ing)? on what i need to do\b/i, w: -8, label: "artist reflecting on personal goals" },
   { re: /\b(?:i (?:just )?(?:drew|painted|finished)|here(?:'|’)?s my|my (?:latest|new) (?:art|drawing|piece))\b/i, w: -3, label: "sharing own artwork" },
   { re: /\b(?:here(?:'|’)?s|here is)\s+(?:my\s+)?(?:new\s+)?(?:a\s+|an\s+)?(?:character\s+)?(?:reference sheet|ref sheet|poster|logo design)\b|\bmy latest (?:logo|poster|banner|flyer|graphic design)\b|\b(?:i|we) (?:finally )?commissioned an? (?:artist|illustrator|designer)\b|\b(?:ref(?:erence)? sheets?|character sheets?)\b[^.!?\n]{0,25}\b(?:are|look|seem)\s+(?:so )?(?:cool|cute|awesome|great)\b/i, w: -8, label: "showcase, completed commission, or artwork discussion" },
   { re: /\btattoo\s+artists?\b/i, w: -10, label: "physical tattoo service, not digital artwork" },
