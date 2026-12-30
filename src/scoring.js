@@ -72,6 +72,8 @@ export const POSITIVE = [
 ];
 export const NEGATIVE = [ 
   { re: /\b(?:created|made|drew|finished|completed)\b[^.!?\n]{0,80}\b(?:custom )?(?:fursona|character|reference|ref)\s*(?:reference )?sheets?\b|\b(?:reference|ref|character)\s*sheets?\b[^.!?\n]{0,45}\bfor @/i, w: -10, label: "completed artwork showcase, not a buyer request" },
+  { re: /\bmade by me\b|\b(?:fursona|wolf|character)\s+(?:character\s+)?(?:reference|ref)\s+sheet\s*:/i, w: -10, label: "personal character-sheet showcase" },
+  { re: /\b(?:commission|sketch commission|ref sheet commission|colour sketch commission|color sketch commission)\b[^.!?\n]{0,45}\bfor\s+(?:@|[A-Z][a-z])/i, w: -10, label: "completed commission showcase" },
   { re: /\b(?:mentor(?:ship)?|coach(?:ing)?|tutor(?:ing)?|teach(?:ing)?|accountability|critique|criticize|scrutinize|feedback|review|look over|sit over my shoulder|hold me accountable|keep me drawing|make me draw|watch me work)\b/i, w: -10, label: "seeking coaching or critique rather than a creative deliverable" },
     { re: /\binstead of (?:hiring|commissioning|paying)\b|\b(?:should|shouldn(?:'|’)?t|must|need to|have to)\s+(?:just\s+|simply\s+|really\s+)?(?:hire|pay|commission)\b/i, w: -10, label: "complaint or opinion about hiring artists" },
   { re: /\b(?:i|we) (?:already )?(?:found|hired|commissioned)\b|\bfound (?:an?|the) (?:amazing |great |good )?(?:artist|illustrator|designer)\b|\b(?:a few|few|couple of) days ago\b|\bi appreciate everyone\b|\bthank(?:s| you) (?:to )?(?:everyone|all)\b/i, w: -10, label: "already found someone or past request" },
@@ -169,6 +171,7 @@ export function classifyLeadRole(text) {
     /\b(?:i|we)\s+(?:offer|sell|provide)\s+(?:custom\s+)?(?:character|furry|digital)\s+art\b/i,
     /\b(?:i|we)\s+(?:do|make|create)\s+(?:custom\s+)?(?:logos?|posters?|banners?|flyers?|thumbnails?|social media designs?)\b/i,
     /\b(?:my|our)\s+(?:commission sheet|commission info|price list|rates|vgen|ko-?fi shop)\b/i,
+    /\b(?:commission|commissions|comms)\b[^.!?\n]{0,50}\b(?:i'?m|i am|we'?re|we are)\s+(?:offering|selling|providing)\b/i,
     /#(?:commissionsopen|openforcommissions|artistsonbluesky)\b/i
   ];
   if (seller.some((re) => re.test(t))) return "seller";
