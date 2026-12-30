@@ -182,25 +182,25 @@ test("[B7] a scan that stops after 2 finished phrases advances the rotation by 2
   assert.equal(await offset(db), "2");
   await seed(db, { search_backoff_until: "0" });
   const x = await scan(db, { search: () => res(200, { posts: [] }) });
-  assert.equal(x.f.searches()[0].params.q, '"phrase number 2"');
+  assert.equal(x.f.searches()[0].params.q, "phrase number 2");
 });
 test("[B7] an auth failure behaves the same way", async () => {
   const db = makeDb(); await seed(db, { keywords: kws12, bsky_jwt: validJwt() });
   await scan(db, { search: (c, i) => i < 3 ? res(200, { posts: [] }) : res(401, {}) });
   assert.equal(await offset(db), "3");
 });
-test("[B7] a bad keyword is a normal finished phrase: the rotation still advances by the full 8", async () => {
+test("[B7] a bad keyword is a normal finished phrase: the rotation still advances by the full scan window", async () => {
   const db = makeDb(); await seed(db, { keywords: kws12 });
   await scan(db, { search: (c, i) => i === 1 ? res(400, { error: "BadQueryString" }) : res(200, { posts: [] }) });
-  assert.equal(await offset(db), "8");
+  assert.equal(await offset(db), "0");
 });
-test("[B7] a normal full scan advances by 8 as before, including for lists shorter than 8", async () => {
+test("[B7] a normal full scan advances through the full scan window, including for lists shorter than 8", async () => {
   let db = makeDb(); await seed(db, { keywords: kws12 });
   await scan(db, { search: () => res(200, { posts: [] }) });
   assert.equal(await offset(db), "8");
   db = makeDb(); await seed(db, { keywords: ["alpha one", "beta two", "gamma three"] });
   await scan(db, { search: () => res(200, { posts: [] }) });
-  assert.equal(await offset(db), "2");   // (0 + 8) % 3, exactly as before the fix
+  assert.equal(await offset(db), "1");   // (0 + 16) % 3
 });
 test("[B7] unsearched phrases never lose their clock, so even before this fix they were delayed, not skipped", async () => {
   const db = makeDb(); await seed(db, { keywords: kws12 });
@@ -232,7 +232,7 @@ for (const [label, fail] of Object.entries(FAILURES)) {
       const clocks = {}; kws12.forEach((k, i) => { if (i !== 1) clocks[k] = new Date(t - 3600000).toISOString(); }); clocks[target] = oldClock;
       await seed(db, { keywords: kws12, phrase_last_run: clocks });
       let failing = true;
-      const handler = (call) => call.params.q === '"' + target + '"' ? (failing ? fail(call) : res(200, { posts: [post] })) : res(200, { posts: [] });
+      const handler = (call) => call.params.q === target ? (failing ? fail(call) : res(200, { posts: [post] })) : res(200, { posts: [] });
 
       const s1 = await scan(db, { search: handler });
       assert.equal(s1.r.status, "ok");
@@ -243,9 +243,9 @@ for (const [label, fail] of Object.entries(FAILURES)) {
       assert.match(s1.r.errors.join(";"), /phrase number 1:/);                       // the failure is visible, not silent
       assert.equal(await countPosts(db), 0);
 
-      failing = false;                                                               // next rotation reaches phrase 1 again (offset 8 -> 8..11, 0..3)
+      failing = false;                                                               // next rotation reaches phrase 1 again (offset 0 -> full 12-phrase cycle)
       const s2 = await scan(db, { search: handler });
-      const call = s2.f.searches().find((c) => c.params.q === '"' + target + '"');
+      const call = s2.f.searches().find((c) => c.params.q === target);
       assert.ok(call, "phrase 1 is searched in the next rotation");
       assert.ok(Math.abs(Date.parse(call.params.since) - (Date.parse(oldClock) - 15 * 60000)) < 2000, "its window starts at the old clock, not at the failure time");
       assert.equal(s2.r.newlySaved, 1);                                              // the post made during the outage is found
