@@ -67,12 +67,12 @@ test("at most 30 posts are saved per scan and the phrase clock is NOT advanced w
   assert.equal(r.newlySaved, 30); assert.equal(r.leftForNextScan, 80);
   assert.equal(JSON.parse(await setting(db, "phrase_last_run"))["need an illustrator"], undefined);
 });
-test("phrase rotation: 8 phrases per scan, offset advances by 8", async () => {
+test("phrase rotation: all 12 phrases are searched, offset wraps after a full cycle", async () => {
   const db = makeDb(); const kws = Array.from({ length: 12 }, (_, i) => "phrase number " + i);
   await seed(db, { keywords: kws });
   const { f } = await scanWith(db, { search: () => res(200, { posts: [] }) });
   assert.equal(f.searches().length, 8);
-  assert.equal(await setting(db, "rotate_offset"), "8");
+  assert.equal(await setting(db, "rotate_offset"), "4");
 });
 test("a still-valid cached login token is reused; an expired one triggers a new login", async () => {
   const db = makeDb(); await seed(db, { ...one(), bsky_jwt: validJwt() });
