@@ -15,26 +15,45 @@ async function getJson(fetchImpl, url, headers) {
 }
 
 // Public replies written by one training account (posts_with_replies includes replies).
-export async function fetchTrainingReplies(handle, limit, fetchImpl) {
+// Walk older pages as well as the newest page so training is not limited to the latest 50 posts.
+// The hard page cap keeps each cron run bounded; repeated runs are idempotent in D1.
+export async function fetchTrainingReplies(handle, limit, fetchImpl, maxPages) {
   const normalized = String(handle || "").trim().replace(/^@/, "").toLowerCase();
-  const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getAuthorFeed");
-  u.searchParams.set("actor", normalized);
-  u.searchParams.set("filter", "posts_with_replies");
-  u.searchParams.set("limit", String(Math.max(1, Math.min(100, Number(limit) || 10))));
-  const r = await getJson(fetchImpl, u.toString());
-  if (!r.ok) return r;
-  const feed = Array.isArray(r.data.feed) ? r.data.feed : [];
-  const replies = feed
-    .filter((i) => i && i.post && i.post.record && i.post.record.reply && i.post.author && String(i.post.author.handle).toLowerCase() === normalized)
-    .map((i) => ({
-      uri: i.post.uri,
-      text: String(i.post.record.text || ""),
-      createdAt: i.post.record.createdAt || null,
-      sourceHandle: normalized,
-      parentUri: i.post.record.reply.parent && i.post.record.reply.parent.uri,
-      rootUri: i.post.record.reply.root && i.post.record.reply.root.uri
-    }));
-  return { ok: true, status: r.status, replies: replies };
+  const pageLimit = Math.max(1, Math.min(100, Number(limit) || 50));
+  const pageCap = Math.max(1, Math.min(25, Number(maxPages) || 10));
+  const replies = [];
+  const seenCursors = new Set();
+  let cursor = null;
+  let status = 200;
+  let pagesFetched = 0;
+
+  while (pagesFetched < pageCap) {
+    const u = new URL(PUBLIC_APPVIEW + "/app.bsky.feed.getAuthorFeed");
+    u.searchParams.set("actor", normalized);
+    u.searchParams.set("filter", "posts_with_replies");
+    u.searchParams.set("limit", String(pageLimit));
+    if (cursor) u.searchParams.set("cursor", cursor);
+    const r = await getJson(fetchImpl, u.toString());
+    if (!r.ok) return { ...r, replies, pagesFetched };
+    status = r.status;
+    pagesFetched++;
+    const feed = Array.isArray(r.data.feed) ? r.data.feed : [];
+    replies.push(...feed
+      .filter((i) => i && i.post && i.post.record && i.post.record.reply && i.post.author && String(i.post.author.handle).toLowerCase() === normalized)
+      .map((i) => ({
+        uri: i.post.uri,
+        text: String(i.post.record.text || ""),
+        createdAt: i.post.record.createdAt || null,
+        sourceHandle: normalized,
+        parentUri: i.post.record.reply.parent && i.post.record.reply.parent.uri,
+        rootUri: i.post.record.reply.root && i.post.record.reply.root.uri
+      })));
+    const next = typeof r.data.cursor === "string" ? r.data.cursor : null;
+    if (!next || seenCursors.has(next)) break;
+    seenCursors.add(next);
+    cursor = next;
+  }
+  return { ok: true, status, replies, pagesFetched, hasMore: Boolean(cursor) && pagesFetched >= pageCap };
 }
 
 // Fetch public context for a bounded set of post URIs. This never logs in or writes to Bluesky.
