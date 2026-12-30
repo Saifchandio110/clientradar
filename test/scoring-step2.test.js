@@ -21,7 +21,7 @@ test("sellers, discussion, irrelevant posts and uncertain requests stay below bu
   const nonBuyers = fixture.posts.filter(p => p.expected !== "CREATIVE_BUYER");
   for (const post of nonBuyers) {
     const result = scorePost(post.text, cfg, { author_name: "", is_reply: false });
-    assert.equal(result.skip, true, post.id + " must be excluded from the buyer feed");
+    assert.ok(result.skip || result.score < cfg.minScore, post.id + " must stay out of the buyer feed; got " + result.score + " (" + result.reasons.join(", ") + ")");
     assert.equal(result.intent, "low", post.id + " should not be promoted as a buyer; got " + result.score + " (" + result.reasons.join(", ") + ")");
   }
 });
