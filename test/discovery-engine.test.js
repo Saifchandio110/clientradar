@@ -157,3 +157,19 @@ test("accepts direct natural-language art requests that do not say commission", 
     assert.equal(result.role, "buyer", post);
   }
 });
+
+
+test("keeps natural-language commission intent even when buyer wording is unfamiliar", () => {
+  const post = "I'm always so excited to see friend's art progress! Which makes me want to commission and get more art of my sonas/ocs.";
+  const result = scorePost(post, cfg, { author_name: "customer" });
+  assert.equal(result.role, "uncertain");
+  assert.equal(result.skip, false);
+  assert.ok(result.score >= cfg.minScore, JSON.stringify(result));
+});
+
+test("keeps critique and coaching requests below the feed threshold", () => {
+  const post = "I need an artist person to sit over my shoulder and scrutinize everything I do like a teacher. Tell me why it's wrong so I can improve";
+  const result = scorePost(post, cfg, { author_name: "user" });
+  assert.ok(result.score < cfg.minScore, JSON.stringify(result));
+  assert.equal(result.intent, "low");
+});
