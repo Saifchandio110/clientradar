@@ -163,7 +163,7 @@ test("accepts direct natural-language art requests that do not say commission", 
 test("keeps natural-language commission intent even when buyer wording is unfamiliar", () => {
   const post = "I'm always so excited to see friend's art progress! Which makes me want to commission and get more art of my sonas/ocs.";
   const result = scorePost(post, cfg, { author_name: "customer" });
-  assert.equal(result.role, "uncertain");
+  assert.equal(result.role, "buyer");
   assert.equal(result.skip, false);
   assert.ok(result.score >= cfg.minScore, JSON.stringify(result));
 });
