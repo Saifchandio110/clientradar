@@ -71,6 +71,10 @@ export const POSITIVE = [
   { re: /\b(?:developer|programmer|web designer|ui\/ux designer|ux designer|development agency)\b[^.!?\n]{0,45}\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b|\b(?:paid|budget|rate|quote|contract|freelance|gig|project)\b[^.!?\n]{0,45}\b(?:developer|programmer|web designer|ui\/ux designer|ux designer)\b/i, w: 2, label: "tech project has commercial terms" }
 ];
 export const NEGATIVE = [ 
+  { re: /\b(?:created|made|drew|finished|completed)\b[^.!?\n]{0,80}\b(?:custom )?(?:fursona|character|reference|ref)\s*(?:reference )?sheets?\b|\b(?:reference|ref|character)\s*sheets?\b[^.!?\n]{0,45}\bfor @/i, w: -10, label: "completed artwork showcase, not a buyer request" },
+  { re: /\bmade by me\b|\b(?:fursona|wolf|character)\s+(?:character\s+)?(?:reference|ref)\s+sheet\s*:/i, w: -10, label: "personal character-sheet showcase" },
+  { re: /\b(?:commission|sketch commission|ref sheet commission|colour sketch commission|color sketch commission)\s+for\s+(?:@[A-Za-z0-9._-]+|[A-Z][A-Za-z0-9_]+\s+of the character)\b/i, w: -10, label: "completed commission showcase" },
+  { re: /\b(?:mentor(?:ship)?|coach(?:ing)?|tutor(?:ing)?|teach(?:ing)?|accountability|critique|criticize|scrutinize|feedback|review|look over|sit over my shoulder|hold me accountable|keep me drawing|make me draw|watch me work)\b/i, w: -10, label: "seeking coaching or critique rather than a creative deliverable" },
     { re: /\binstead of (?:hiring|commissioning|paying)\b|\b(?:should|shouldn(?:'|’)?t|must|need to|have to)\s+(?:just\s+|simply\s+|really\s+)?(?:hire|pay|commission)\b/i, w: -10, label: "complaint or opinion about hiring artists" },
   { re: /\b(?:i|we) (?:already )?(?:found|hired|commissioned)\b|\bfound (?:an?|the) (?:amazing |great |good )?(?:artist|illustrator|designer)\b|\b(?:a few|few|couple of) days ago\b|\bi appreciate everyone\b|\bthank(?:s| you) (?:to )?(?:everyone|all)\b/i, w: -10, label: "already found someone or past request" },
   { re: /\bplan(?:ning|s)? (?:on|to) (?:hiring|hire|commission\w*)\b|\b(?:later|eventually|in the future)\b[^.!?\n]{0,25}\b(?:hire|hiring|commission)/i, w: -6, label: "planning to hire later, not now" },
@@ -167,6 +171,7 @@ export function classifyLeadRole(text) {
     /\b(?:i|we)\s+(?:offer|sell|provide)\s+(?:custom\s+)?(?:character|furry|digital)\s+art\b/i,
     /\b(?:i|we)\s+(?:do|make|create)\s+(?:custom\s+)?(?:logos?|posters?|banners?|flyers?|thumbnails?|social media designs?)\b/i,
     /\b(?:my|our)\s+(?:commission sheet|commission info|price list|rates|vgen|ko-?fi shop)\b/i,
+    /\b(?:commission|commissions|comms)\b[^.!?\n]{0,50}\b(?:i'?m|i am|we'?re|we are)\s+(?:offering|selling|providing)\b/i,
     /#(?:commissionsopen|openforcommissions|artistsonbluesky)\b/i
   ];
   if (seller.some((re) => re.test(t))) return "seller";
@@ -192,9 +197,10 @@ export function scorePost(text, cfg, meta) {
   const t = String(text || "");
   const role = classifyLeadRole(t);
   const lower = t.toLowerCase();
-  // Only a clearly identified active buyer request is eligible for the feed.
-  // Unknown intent must not be promoted by keyword points alone.
-  if (role !== "buyer") return { skip: true, score: 0, intent: "low", reasons: [role === "seller" ? "seller promotion" : "no clear active buyer intent"], category: detectCategory(lower), role };
+  // Hard-reject identifiable seller promotions. Keep the scoring engine as the
+  // second-stage judge for unfamiliar wording: buyers do not always use a fixed
+  // set of phrases, and strong positive/negative signals decide uncertain posts.
+  if (role === "seller") return { skip: true, score: 0, intent: "low", reasons: ["seller promotion"], category: detectCategory(lower), role };
   // An account whose display name says "Comms Open" is an artist advertising, not a client.
   if (meta && AD_NAME.test(String(meta.author_name || ""))) return { skip: true, reason: "author advertises commissions in their name" };
   // "Anyone open for commissions?" is a client asking, so it must not hit the artist-advert filters.

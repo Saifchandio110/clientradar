@@ -18,15 +18,15 @@ const CASES = [
   ["FIXED irrelevant: tattoo service", "Need a good tattoo artist in Austin. Budget $400. Recs?", "low", -3, false],
   ["FIXED irrelevant: spotify artist", "looking for an artist to listen to on spotify, recs? will pay in vibes", "low", -3, false],
   ["seller: commissions open", "Commissions open! DM for prices, pixel art and animation", null, null, false],
-  ["news/opinion", "the company hired an artist and then used AI anyway, outrage is justified", null, null, false]
+  ["news/opinion", "the company hired an artist and then used AI anyway, outrage is justified", "low", null, false]
 ];
 
 for (const [label, text, intent, score, wrong] of CASES) {
   test("scorePost frozen: " + label + (wrong ? " [" + wrong + "]" : ""), () => {
     const s = scorePost(text, cfg, { author_name: "", is_reply: false });
     if (intent === null) { assert.equal(s.skip, true); return; }
-    // Low-intent historical examples may be hard-skipped as uncertain or remain below threshold.
-    if (intent === "low") { assert.equal(s.intent, "low"); assert.equal(s.score, score); return; }
+    // Low-intent historical examples must stay below the feed threshold.
+    if (intent === "low") { assert.equal(s.intent, "low"); if (score !== null) assert.equal(s.score, score); else assert.ok(s.score < cfg.minScore); return; }
     assert.equal(s.skip, false);
     assert.equal(s.intent, intent);
     assert.equal(s.score, score);

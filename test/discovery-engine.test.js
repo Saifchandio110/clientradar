@@ -125,7 +125,7 @@ test("rejects mentorship, critique, accountability and coaching requests as non-
   const post = "I need an artist person to sit over my shoulder and scrutinize everything I do like a teacher. Tell me why it's wrong so I can improve";
   assert.equal(classifyLeadRole(post), "uncertain");
   const result = scorePost(post, cfg, { author_name: "user" });
-  assert.equal(result.skip, true);
+  assert.ok(result.score < cfg.minScore);
   assert.equal(result.intent, "low");
 });
 
@@ -140,8 +140,9 @@ test("rejects showcase and commission-promotion examples from the live feed", ()
   ];
   for (const post of posts) {
     const result = scorePost(post, cfg, { author_name: "artist" });
-    assert.equal(result.skip, true, post);
     assert.notEqual(result.role, "buyer", post);
+    if (result.role === "seller") assert.equal(result.skip, true, post);
+    else assert.ok(result.score < cfg.minScore, post + " scored " + result.score);
   }
 });
 
@@ -156,4 +157,20 @@ test("accepts direct natural-language art requests that do not say commission", 
     assert.equal(result.skip, false, post);
     assert.equal(result.role, "buyer", post);
   }
+});
+
+
+test("keeps natural-language commission intent even when buyer wording is unfamiliar", () => {
+  const post = "I'm always so excited to see friend's art progress! Which makes me want to commission and get more art of my sonas/ocs.";
+  const result = scorePost(post, cfg, { author_name: "customer" });
+  assert.equal(result.role, "buyer");
+  assert.equal(result.skip, false);
+  assert.ok(result.score >= cfg.minScore, JSON.stringify(result));
+});
+
+test("keeps critique and coaching requests below the feed threshold", () => {
+  const post = "I need an artist person to sit over my shoulder and scrutinize everything I do like a teacher. Tell me why it's wrong so I can improve";
+  const result = scorePost(post, cfg, { author_name: "user" });
+  assert.ok(result.score < cfg.minScore, JSON.stringify(result));
+  assert.equal(result.intent, "low");
 });
