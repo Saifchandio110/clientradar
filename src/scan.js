@@ -163,18 +163,24 @@ async function loadSettings(db) {
 
 // One-time clean-up: when the scoring rules change, re-check posts already saved (except ones you saved yourself)
 // so old junk leads disappear. Raise SCORING_VERSION whenever scoring.js changes in a big way.
-const SCORING_VERSION = "4";
+const SCORING_VERSION = "5";
 async function rescoreOnce(db, cfg) {
   const row = await db.prepare("SELECT value FROM settings WHERE key = 'scoring_version'").first();
   if (row && row.value === SCORING_VERSION) return;
-  const { results } = await db.prepare("SELECT id, text, author_name FROM posts WHERE is_saved = 0 LIMIT 1000").all();
-  const stmts = [];
-  for (const r of results) {
-    const s = scorePost(r.text, cfg, { author_name: r.author_name });
-    if (s.skip || s.score <= 0 || s.score < cfg.minScore) stmts.push(db.prepare("DELETE FROM posts WHERE id = ?1").bind(r.id));
-    else stmts.push(db.prepare("UPDATE posts SET intent = ?1, score = ?2, category = ?3, reasons = ?4 WHERE id = ?5").bind(s.intent, s.score, s.category, JSON.stringify(s.reasons), r.id));
+  let lastId = 0;
+  for (;;) {
+    const { results } = await db.prepare("SELECT id, text, author_name FROM posts WHERE is_saved = 0 AND id > ?1 ORDER BY id LIMIT 1000").bind(lastId).all();
+    if (!results.length) break;
+    const stmts = [];
+    for (const r of results) {
+      lastId = r.id;
+      const s = scorePost(r.text, cfg, { author_name: r.author_name });
+      if (s.skip || s.role !== "buyer" || s.score <= 0 || s.score < cfg.minScore) stmts.push(db.prepare("DELETE FROM posts WHERE id = ?1").bind(r.id));
+      else stmts.push(db.prepare("UPDATE posts SET intent = ?1, score = ?2, category = ?3, reasons = ?4 WHERE id = ?5").bind(s.intent, s.score, s.category, JSON.stringify(s.reasons), r.id));
+    }
+    for (let i = 0; i < stmts.length; i += 100) await db.batch(stmts.slice(i, i + 100));
+    if (results.length < 1000) break;
   }
-  for (let i = 0; i < stmts.length; i += 100) await db.batch(stmts.slice(i, i + 100));
   await db.prepare(UPSERT).bind("scoring_version", SCORING_VERSION).run();
 }
 
@@ -395,7 +401,7 @@ export async function runScan(env) {
       const made = Date.parse(p.created_at);
       if (Number.isFinite(made) && made < cutoffMs) continue; // older than 7 days
       const s = scorePost(p.text, cfg, p);
-      if (!s.skip && s.score > 0 && s.score >= cfg.minScore) keep.push({ p: p, s: s });
+      if (!s.skip && s.role === "buyer" && s.score > 0 && s.score >= cfg.minScore) keep.push({ p: p, s: s });
     }
         keep.sort((a, b) => (Date.parse(b.p.created_at) || 0) - (Date.parse(a.p.created_at) || 0));
 
