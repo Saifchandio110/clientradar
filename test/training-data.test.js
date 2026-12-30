@@ -166,3 +166,35 @@ test("training replies with deleted or unavailable direct parents are excluded",
     assert.equal(result.filteredMissingParents, 1);
   } finally { globalThis.fetch = real; }
 });
+
+
+test("training reply collection follows public AppView cursors to older pages", async () => {
+  const calls = [];
+  const result = await (async () => {
+    const { fetchTrainingReplies } = await import("../src/integrations/bluesky.js");
+    return fetchTrainingReplies(handle, 2, async (input) => {
+      const url = new URL(String(input));
+      calls.push(url);
+      const page = calls.length;
+      const post = {
+        uri: "at://did:plc:saif/app.bsky.feed.post/page" + page,
+        author: { handle },
+        record: {
+          text: "Training reply " + page,
+          createdAt: "2026-12-20T12:00:00.000Z",
+          reply: { parent: { uri: parentUri }, root: { uri: rootUri } }
+        }
+      };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ feed: [{ post }], ...(page === 1 ? { cursor: "older-page-token" } : {}) })
+      };
+    }, 5);
+  })();
+  assert.equal(result.ok, true);
+  assert.equal(result.pagesFetched, 2);
+  assert.equal(result.replies.length, 2);
+  assert.equal(calls[0].searchParams.has("cursor"), false);
+  assert.equal(calls[1].searchParams.get("cursor"), "older-page-token");
+});
