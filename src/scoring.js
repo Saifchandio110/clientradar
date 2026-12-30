@@ -97,6 +97,13 @@ export const NEGATIVE = [
   { re: /\bcommission (?:you|them|him|her|your|their|this|that)\b/i, w: -4, label: "talking about a specific artist" },
   { re: /\b(?:can(?:'|’)?t (?:afford|warrant)|cannot afford|someday|one day|wish i could|once the holidays|when i have (?:the )?money)\b/i, w: -3, label: "not ready to hire yet" },
   { re: /\b(?:tutorial|how to draw|speed ?paint|time-?lapse|art tips)\b/i, w: -4, label: "tutorial or process content" },
+  { re: /\b(?:currently|i'?m|i am|we'?re|we are)\s+(?:making|working on|drawing|creating|finishing)\b[^.!?\n]{0,100}\b(?:my|our)\s+(?:new\s+)?(?:character|fursona|ref(?:erence)? sheet|artwork)\b|\b(?:ref(?:erence)?\s*sheet|character sheet)\b[^.!?\n]{0,100}\bfor my new character\b/i, w: -10, label: "making or showcasing own character artwork" },
+  { re: /\bcommission\s+for\s+(?:a\s+)?(?:ref(?:erence)?\s*sheet|character sheet)\b|\b(?:collab|collaboration)\b[^.!?\n]{0,70}\b(?:ych|commission art|commission)\b/i, w: -10, label: "completed commission or collaboration showcase" },
+  { re: /\b(?:artist moots?|artist friends?|art friends?|artist groupchat|art n yap stream)\b/i, w: -10, label: "seeking artist friends, not a paid creative service" },
+  { re: /\b(?:artist|illustrator|designer)\s+behind\s+(?:this|that|the)\s+(?:image|picture|art|drawing)\b|\btrying to find them\b/i, w: -10, label: "artist attribution search, not a hiring request" },
+  { re: /\bwhen commissioning an artist\b|\bdo you need a publisher\b|\bself-publish through your own accounts\b|\bour hire room is free\b/i, w: -10, label: "general advice or service promotion, not a buyer request" },
+  { re: /\b(?:before|prior to)\s+(?:i|we)\s+(?:hire|commission|pay)\b[^.!?\n]{0,100}\b(?:artist|illustrator|designer)\b/i, w: -6, label: "considering a future hire after project validation" },
+  { re: /\b(?:as an artist|for the coming year)\b[^.!?\n]{0,100}\b(?:what i need to do|my goals|art goals)\b/i, w: -8, label: "artist discussing personal goals" },
   { re: /\b(?:i (?:just )?(?:drew|painted|finished)|here(?:'|’)?s my|my (?:latest|new) (?:art|drawing|piece))\b/i, w: -3, label: "sharing own artwork" },
   { re: /\b(?:here(?:'|’)?s|here is)\s+(?:my\s+)?(?:new\s+)?(?:a\s+|an\s+)?(?:character\s+)?(?:reference sheet|ref sheet|poster|logo design)\b|\bmy latest (?:logo|poster|banner|flyer|graphic design)\b|\b(?:i|we) (?:finally )?commissioned an? (?:artist|illustrator|designer)\b|\b(?:ref(?:erence)? sheets?|character sheets?)\b[^.!?\n]{0,25}\b(?:are|look|seem)\s+(?:so )?(?:cool|cute|awesome|great)\b/i, w: -8, label: "showcase, completed commission, or artwork discussion" },
   { re: /\btattoo\s+artists?\b/i, w: -10, label: "physical tattoo service, not digital artwork" },
@@ -155,7 +162,17 @@ export function classifyLeadRole(text) {
     /\blooking for an? illustrator for your book\b|\bas a self-published author\b/i,
     /\bneed someone to draw this[.!?]?\s*$/i,
     /\b(?:is this evil|is this bad)\b[^.!?\n]{0,70}\blooking for an? (?:artist|illustrator|designer)\b/i,
-    /\b(?:i'?m thinking|im thinking|i thought about|i'?m considering)\b[^.!?\n]{0,100}\b(?:offering|selling|taking commissions|doing commissions)\b/i
+    /\b(?:i'?m thinking|im thinking|i thought about|i'?m considering)\b[^.!?\n]{0,100}\b(?:offering|selling|taking commissions|doing commissions)\b/i,
+    /\b(?:currently|i'?m|i am|we'?re|we are)\s+(?:making|working on|drawing|creating|finishing)\b[^.!?\n]{0,100}\b(?:my|our)\s+(?:new\s+)?(?:character|fursona|ref(?:erence)? sheet|artwork)\b/i,
+    /\b(?:ref(?:erence)?\s*sheet|character sheet)\b[^.!?\n]{0,100}\b(?:for my new character|for my oc|for my fursona)\b[^.!?\n]{0,100}\b(?:comic|manga|story|project)\b/i,
+    /\bcommission\s+for\s+(?:a\s+)?(?:ref(?:erence)?\s*sheet|character sheet)\b/i,
+    /\b(?:collab|collaboration)\b[^.!?\n]{0,70}\b(?:ych|commission art|commission)\b|\b(?:ych|commission art)\b[^.!?\n]{0,70}\b(?:collab|collaboration)\b/i,
+    /\b(?:artist moots?|artist friends?|art friends?|artist groupchat|art n yap stream)\b/i,
+    /\b(?:artist|illustrator|designer)\s+behind\s+(?:this|that|the)\s+(?:image|picture|art|drawing)\b/i,
+    /\b(?:found on|saw on)\s+(?:instagram|insta|twitter|x)\b[^.!?\n]{0,100}\b(?:find|identify|recognize)\s+(?:the )?artist\b/i,
+    /\bwhen commissioning an artist\b|\bdo you need a publisher\b|\bself-publish through your own accounts\b/i,
+    /\b(?:before|prior to)\s+(?:i|we)\s+(?:hire|commission|pay)\b[^.!?\n]{0,100}\b(?:artist|illustrator|designer)\b/i,
+    /\b(?:as an artist|for the coming year)\b[^.!?\n]{0,100}\b(?:what i need to do|my goals|art goals)\b/i
   ];
   if (nonBuyer.some((re) => re.test(t))) return "uncertain";
 
