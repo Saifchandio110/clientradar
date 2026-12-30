@@ -109,15 +109,15 @@ test("[B6] cleanPhrase removes double quotes and backslashes and tidies spaces",
   assert.equal(cleanPhrase('need\\ an\\" illustrator'), "need an illustrator");
   assert.equal(cleanPhrase("  plain   phrase "), "plain phrase");
 });
-test("[B6] a keyword with quotes is sent as a clean quoted phrase", async () => {
+test("[B6] a keyword with quotes is sent as a clean unquoted search for broader recall", async () => {
   const db = makeDb(); await seed(db, one('need "an" illustrator'));
   const { f } = await scanWith(db, { search: () => res(200, { posts: [] }) });
-  assert.equal(f.searches()[0].params.q, '"need an illustrator"');
+  assert.equal(f.searches()[0].params.q, "need an illustrator");
 });
 test("[B6] a keyword that is nothing but quotes makes no request and is reported; other phrases still run", async () => {
   const db = makeDb(); await seed(db, { keywords: ['""', "good phrase"] });
   const { r, f } = await scanWith(db, { search: () => res(200, { posts: [] }) });
-  assert.equal(f.searches().length, 1); assert.equal(f.searches()[0].params.q, '"good phrase"');
+  assert.equal(f.searches().length, 1); assert.equal(f.searches()[0].params.q, "good phrase");
   assert.match(r.errors.join(";"), /removing quote characters/); assert.equal(r.status, "ok");
 });
 test("[B6] hashtag keywords are unchanged", async () => {
@@ -253,4 +253,14 @@ test("[B8] after a failed login the next scan logs in again (no stuck state)", a
   await scanWith(db, { login: () => res(503, {}), search: () => res(200, { posts: [] }) });
   const x = await scanWith(db, { search: () => res(200, { posts: [mkPost(1, LEAD_TEXT)] }) });
   assert.equal(x.r.status, "ok"); assert.equal(x.r.newlySaved, 1); assert.equal(x.f.logins().length, 1);
+});
+
+
+test("scanner rotates through 16 discovery phrases per scan", async () => {
+  const db = makeDb();
+  const keywords = Array.from({ length: 24 }, (_, i) => "buyer phrase " + i);
+  await seed(db, { keywords, bsky_jwt: validJwt() });
+  const { f } = await scanWith(db, { search: () => res(200, { posts: [] }) });
+  assert.equal(f.searches().length, 16);
+  assert.deepEqual(f.searches().map(x => x.params.q), keywords.slice(0, 16));
 });
