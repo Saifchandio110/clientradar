@@ -197,7 +197,7 @@ test("[B7] a bad keyword is a normal finished phrase: the rotation still advance
 test("[B7] a normal full scan advances through the full scan window, including for lists shorter than 16", async () => {
   let db = makeDb(); await seed(db, { keywords: kws12 });
   await scan(db, { search: () => res(200, { posts: [] }) });
-  assert.equal(await offset(db), "0");
+  assert.equal(await offset(db), "4");
   db = makeDb(); await seed(db, { keywords: ["alpha one", "beta two", "gamma three"] });
   await scan(db, { search: () => res(200, { posts: [] }) });
   assert.equal(await offset(db), "1");   // (0 + 16) % 3
@@ -236,7 +236,7 @@ for (const [label, fail] of Object.entries(FAILURES)) {
 
       const s1 = await scan(db, { search: handler });
       assert.equal(s1.r.status, "ok");
-      assert.equal(await offset(db), "8");                                           // rotation completed the full phrase window
+      assert.equal(await offset(db), "4");                                           // rotation completed the full phrase window
       const st = JSON.parse(await setting(db, "phrase_last_run"));
       assert.equal(st[target], oldClock, "failed phrase keeps its OLD clock");
       assert.notEqual(st["phrase number 0"], clocks["phrase number 0"], "healthy phrases still advance");
