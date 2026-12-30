@@ -196,6 +196,8 @@ export function classifyLeadRole(text) {
   const buyer = [
     /\b(?:looking|searching|seeking|hunting)\s+for\s+(?:an?\s+|some\s+|any\s+)?(?:furry\s+)?(?:artists?|illustrators?|designers?|developers?|programmers?)\b/i,
     /\b(?:need|want|wanna|would like)\s+(?:to\s+)?(?:commission|hire)\b/i,
+    /\b(?:wanting|hoping|trying)\s+to\s+commission\b/i,
+    /\bneed to take (?:pics|photos)\b[^.!?\n]{0,100}\b(?:have an artist|artist create)\b/i,
     /\b(?:want|need|looking)\s+to\s+get\b[^.!?\n]{0,50}\b(?:drawn|designed|made|built)\b/i,
     /\b(?:anyone|anybody|someone|somebody)\s+(?:know|knows|recommend|recommendation)\b[^.!?\n]{0,100}\b(?:artists?|illustrators?|designers?|developers?)\b/i,
     /\b(?:need|needs|looking for|seeking|hiring)\b[^.!?\n]{0,70}\b(?:artist|illustrator|designer|developer|programmer|logo|website|app|poster|banner|flyer|thumbnail|business card|brand identity|social media posts?)\b/i,
