@@ -192,9 +192,10 @@ export function scorePost(text, cfg, meta) {
   const t = String(text || "");
   const role = classifyLeadRole(t);
   const lower = t.toLowerCase();
-  // Only a clearly identified active buyer request is eligible for the feed.
-  // Unknown intent must not be promoted by keyword points alone.
-  if (role !== "buyer") return { skip: true, score: 0, intent: "low", reasons: [role === "seller" ? "seller promotion" : "no clear active buyer intent"], category: detectCategory(lower), role };
+  // Hard-reject identifiable seller promotions. Keep the scoring engine as the
+  // second-stage judge for unfamiliar wording: buyers do not always use a fixed
+  // set of phrases, and strong positive/negative signals decide uncertain posts.
+  if (role === "seller") return { skip: true, score: 0, intent: "low", reasons: ["seller promotion"], category: detectCategory(lower), role };
   // An account whose display name says "Comms Open" is an artist advertising, not a client.
   if (meta && AD_NAME.test(String(meta.author_name || ""))) return { skip: true, reason: "author advertises commissions in their name" };
   // "Anyone open for commissions?" is a client asking, so it must not hit the artist-advert filters.
