@@ -163,7 +163,7 @@ async function loadSettings(db) {
 
 // One-time clean-up: when the scoring rules change, re-check posts already saved (except ones you saved yourself)
 // so old junk leads disappear. Raise SCORING_VERSION whenever scoring.js changes in a big way.
-const SCORING_VERSION = "4";
+const SCORING_VERSION = "5";
 async function rescoreOnce(db, cfg) {
   const row = await db.prepare("SELECT value FROM settings WHERE key = 'scoring_version'").first();
   if (row && row.value === SCORING_VERSION) return;
@@ -395,7 +395,7 @@ export async function runScan(env) {
       const made = Date.parse(p.created_at);
       if (Number.isFinite(made) && made < cutoffMs) continue; // older than 7 days
       const s = scorePost(p.text, cfg, p);
-      if (!s.skip && s.score > 0 && s.score >= cfg.minScore) keep.push({ p: p, s: s });
+      if (!s.skip && s.role === "buyer" && s.score > 0 && s.score >= cfg.minScore) keep.push({ p: p, s: s });
     }
         keep.sort((a, b) => (Date.parse(b.p.created_at) || 0) - (Date.parse(a.p.created_at) || 0));
 
