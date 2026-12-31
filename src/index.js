@@ -49,6 +49,14 @@ async function stats(env) {
   return { counts: r[0].results[0], lastSuccessfulScan: r[1].results[0] || null, lastFailedScan: r[2].results[0] || null };
 }
 
+export function parsePostCursor(url) {
+  const createdAt = url.searchParams.get("beforeCreatedAt");
+  const rawId = url.searchParams.get("beforeId");
+  const id = rawId == null ? NaN : Number(rawId);
+  if (!createdAt || !Number.isFinite(Date.parse(createdAt)) || !Number.isSafeInteger(id) || id <= 0) return null;
+  return { createdAt, id };
+}
+
 async function listPosts(env, url) {
   const where = ["(created_at >= ? OR is_saved = 1)", "(score >= " + DEFAULT_MIN_SCORE + " OR is_saved = 1)"];
   const args = [new Date(Date.now() - 7 * 24 * 3600000).toISOString()];
@@ -62,12 +70,10 @@ async function listPosts(env, url) {
   else if (status === "saved") where.push("is_saved = 1");
   const hours = parseInt(url.searchParams.get("hours") || "0", 10);
   if (hours > 0 && hours <= 8760) { where.push("detected_at >= ?"); args.push(new Date(Date.now() - hours * 3600000).toISOString()); }
-  const beforeCreatedAt = url.searchParams.get("beforeCreatedAt");
-  const beforeIdRaw = url.searchParams.get("beforeId");
-  const beforeId = beforeIdRaw == null ? NaN : Number(beforeIdRaw);
-  if (beforeCreatedAt && Number.isFinite(Date.parse(beforeCreatedAt)) && Number.isSafeInteger(beforeId) && beforeId > 0) {
+  const cursor = parsePostCursor(url);
+  if (cursor) {
     where.push("(created_at < ? OR (created_at = ? AND id < ?))");
-    args.push(beforeCreatedAt, beforeCreatedAt, beforeId);
+    args.push(cursor.createdAt, cursor.createdAt, cursor.id);
   }
   const sql = "SELECT id, uri, author_handle, author_name, text, url, created_at, detected_at, intent, score, category, reasons, is_read, is_saved FROM posts"
     + " WHERE " + where.join(" AND ")
