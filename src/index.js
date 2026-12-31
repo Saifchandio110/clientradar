@@ -62,15 +62,30 @@ async function listPosts(env, url) {
   else if (status === "saved") where.push("is_saved = 1");
   const hours = parseInt(url.searchParams.get("hours") || "0", 10);
   if (hours > 0 && hours <= 8760) { where.push("detected_at >= ?"); args.push(new Date(Date.now() - hours * 3600000).toISOString()); }
+  const beforeCreatedAt = url.searchParams.get("beforeCreatedAt");
+  const beforeIdRaw = url.searchParams.get("beforeId");
+  const beforeId = beforeIdRaw == null ? NaN : Number(beforeIdRaw);
+  if (beforeCreatedAt && Number.isFinite(Date.parse(beforeCreatedAt)) && Number.isSafeInteger(beforeId) && beforeId > 0) {
+    where.push("(created_at < ? OR (created_at = ? AND id < ?))");
+    args.push(beforeCreatedAt, beforeCreatedAt, beforeId);
+  }
   const sql = "SELECT id, uri, author_handle, author_name, text, url, created_at, detected_at, intent, score, category, reasons, is_read, is_saved FROM posts"
     + " WHERE " + where.join(" AND ")
-    + " ORDER BY created_at DESC, id DESC LIMIT 50";
+    + " ORDER BY created_at DESC, id DESC LIMIT 51";
   const { results } = await env.DB.prepare(sql).bind(...args).all();
-  return results.map((p) => {
+  const hasMore = results.length > 50;
+  const page = results.slice(0, 50);
+  const posts = page.map((p) => {
     let reasons = [];
     try { reasons = JSON.parse(p.reasons); } catch (e) {}
     return Object.assign({}, p, { reasons: reasons });
   });
+  const last = page[page.length - 1];
+  return {
+    posts,
+    hasMore,
+    nextCursor: hasMore && last ? { createdAt: last.created_at, id: last.id } : null
+  };
 }
 
 async function patchPost(env, request, id) {
@@ -294,7 +309,7 @@ export default {
         return json({ count: total, profile: profile });
       }
       if (path === "/api/stats" && request.method === "GET") return json(await stats(env));
-      if (path === "/api/posts" && request.method === "GET") return json({ posts: await listPosts(env, url) });
+      if (path === "/api/posts" && request.method === "GET") return json(await listPosts(env, url));
       const suggestionMatch = /^\/api\/posts\/(\d+)\/suggest-reply$/.exec(path);
       if (suggestionMatch && request.method === "POST") return await generateReplySuggestion(env, Number(suggestionMatch[1]));
       const publishMatch = /^\/api\/posts\/(\d+)\/publish-reply$/.exec(path);
