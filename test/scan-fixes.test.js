@@ -256,11 +256,11 @@ test("[B8] after a failed login the next scan logs in again (no stuck state)", a
 });
 
 
-test("scanner rotates through 16 discovery phrases per scan", async () => {
+test("scanner rotates through 24 discovery phrases per scan", async () => {
   const db = makeDb();
   const keywords = Array.from({ length: 24 }, (_, i) => "buyer phrase " + i);
   await seed(db, { keywords, bsky_jwt: validJwt() });
   const { f } = await scanWith(db, { search: () => res(200, { posts: [] }) });
-  assert.equal(f.searches().length, 16);
-  assert.deepEqual(f.searches().map(x => x.params.q), keywords.slice(0, 16));
+  assert.equal(f.searches().length, 24);
+  assert.deepEqual(f.searches().map(x => x.params.q), keywords.slice(0, 24));
 });
