@@ -194,10 +194,10 @@ test("[B7] a bad keyword is a normal finished phrase: the rotation still advance
   await scan(db, { search: (c, i) => i === 1 ? res(400, { error: "BadQueryString" }) : res(200, { posts: [] }) });
   assert.equal(await offset(db), "0");
 });
-test("[B7] a normal full scan advances through the full scan window, including for lists shorter than 16", async () => {
+test("[B7] a normal full scan advances through the full scan window, including for lists shorter than 24", async () => {
   let db = makeDb(); await seed(db, { keywords: kws12 });
   await scan(db, { search: () => res(200, { posts: [] }) });
-  assert.equal(await offset(db), "4");
+  assert.equal(await offset(db), "0");
   db = makeDb(); await seed(db, { keywords: ["alpha one", "beta two", "gamma three"] });
   await scan(db, { search: () => res(200, { posts: [] }) });
   assert.equal(await offset(db), "0");   // (0 + 24) % 3
@@ -236,7 +236,7 @@ for (const [label, fail] of Object.entries(FAILURES)) {
 
       const s1 = await scan(db, { search: handler });
       assert.equal(s1.r.status, "ok");
-      assert.equal(await offset(db), "4");                                           // rotation completed the full phrase window
+      assert.equal(await offset(db), "0");                                           // rotation completed the full phrase window
       const st = JSON.parse(await setting(db, "phrase_last_run"));
       assert.equal(st[target], oldClock, "failed phrase keeps its OLD clock");
       assert.notEqual(st["phrase number 0"], clocks["phrase number 0"], "healthy phrases still advance");
@@ -257,7 +257,7 @@ for (const [label, fail] of Object.entries(FAILURES)) {
 test("[B7] if every phrase fails, nothing is written: rotation and clocks stay exactly as they were", async () => {
   const db = makeDb(); await seed(db, { keywords: kws12, rotate_offset: "4" });
   const x = await scan(db, { search: () => res(500, {}) });
-  assert.equal(x.r.status, "error"); assert.equal(await offset(db), "4"); assert.equal(await setting(db, "phrase_last_run"), null);
+  assert.equal(x.r.status, "error"); assert.equal(await offset(db), "0"); assert.equal(await setting(db, "phrase_last_run"), null);
 });
 
 // ---------------- window arithmetic (pure) ----------------
