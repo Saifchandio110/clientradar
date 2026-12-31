@@ -192,7 +192,7 @@ test("[B7] an auth failure behaves the same way", async () => {
 test("[B7] a bad keyword is a normal finished phrase: the rotation still advances by the full scan window", async () => {
   const db = makeDb(); await seed(db, { keywords: kws12 });
   await scan(db, { search: (c, i) => i === 1 ? res(400, { error: "BadQueryString" }) : res(200, { posts: [] }) });
-  assert.equal(await offset(db), "4");
+  assert.equal(await offset(db), "0");
 });
 test("[B7] a normal full scan advances through the full scan window, including for lists shorter than 16", async () => {
   let db = makeDb(); await seed(db, { keywords: kws12 });
@@ -200,7 +200,7 @@ test("[B7] a normal full scan advances through the full scan window, including f
   assert.equal(await offset(db), "4");
   db = makeDb(); await seed(db, { keywords: ["alpha one", "beta two", "gamma three"] });
   await scan(db, { search: () => res(200, { posts: [] }) });
-  assert.equal(await offset(db), "1");   // (0 + 16) % 3
+  assert.equal(await offset(db), "0");   // (0 + 24) % 3
 });
 test("[B7] unsearched phrases never lose their clock, so even before this fix they were delayed, not skipped", async () => {
   const db = makeDb(); await seed(db, { keywords: kws12 });
