@@ -1,6 +1,9 @@
 const CATS = ["All categories", "Furry art", "Character art", "Illustration", "Logo and branding", "Book cover", "Graphic design", "Web development", "App and software development", "UI/UX design", "Other"];
 const $ = (s) => document.querySelector(s);
 let current = "dashboard";
+let feedCursor = null;
+let feedHasMore = false;
+let feedLoading = false;
 
 function h(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -47,16 +50,19 @@ async function loadDashboard() {
     const d = await api("/api/stats");
     const ok = d.lastSuccessfulScan, bad = d.lastFailedScan;
     const failedLast = bad && (!ok || bad.id > ok.id);
+    const partialLast = !failedLast && ok && Boolean(ok.error);
     const tiles = [
       ["Total detected", d.counts.total], ["New", d.counts.unread],
       ["High intent", d.counts.high], ["Saved", d.counts.saved],
       ["Last successful scan", ok ? ago(ok.finished_at) : "Never"],
-      ["Scanner", failedLast ? "Last scan failed" : (ok ? "Healthy" : "No scans yet")]
+      ["Scanner", failedLast ? "Last scan failed" : partialLast ? "Partial scan warning" : (ok ? "Healthy" : "No scans yet")]
     ];
     $("#stats").replaceChildren(...tiles.map((t) => h("div", { class: "stat" }, h("b", {}, String(t[1])), h("span", {}, t[0]))));
     $("#scanner").textContent = failedLast
       ? "Last failure: " + (bad.error || "unknown")
-      : (ok ? "Last scan checked " + ok.posts_seen + " posts and saved " + ok.new_matches + " new matches." : "No scans yet. Tap Scan now.");
+      : partialLast
+        ? "Last scan completed with warnings: " + ok.error + " Checked " + ok.posts_seen + " posts and saved " + ok.new_matches + " new matches."
+        : (ok ? "Last scan checked " + ok.posts_seen + " posts and saved " + ok.new_matches + " new matches." : "No scans yet. Tap Scan now.");
     msg("");
   } catch (e) { msg(e.message); }
 }
@@ -163,19 +169,47 @@ function card(p) {
     suggestionBox);
 }
 
-async function loadFeed() {
+async function loadFeed(append) {
+  if (feedLoading) return;
+  if (!append) {
+    feedCursor = null;
+    feedHasMore = false;
+  }
   const q = new URLSearchParams();
   if ($("#f-intent").value !== "all") q.set("intent", $("#f-intent").value);
   if ($("#f-cat").value !== CATS[0]) q.set("category", $("#f-cat").value);
   if ($("#f-status").value !== "all") q.set("status", $("#f-status").value);
   if ($("#f-date").value !== "all") q.set("hours", $("#f-date").value);
+  if (append && feedCursor) {
+    q.set("beforeCreatedAt", feedCursor.createdAt);
+    q.set("beforeId", String(feedCursor.id));
+  }
+  const more = $("#load-more");
+  feedLoading = true;
+  more.disabled = true;
+  more.textContent = "Loading…";
   try {
     const d = await api("/api/posts?" + q.toString());
     const box = $("#cards");
-    if (!d.posts.length) box.replaceChildren(h("p", { class: "muted" }, "No posts match these filters yet."));
-    else box.replaceChildren(...d.posts.map(card));
+    const cards = d.posts.map(card);
+    if (append) {
+      box.append(...cards);
+    } else if (!cards.length) {
+      box.replaceChildren(h("p", { class: "muted" }, "No posts match these filters yet."));
+    } else {
+      box.replaceChildren(...cards);
+    }
+    feedCursor = d.nextCursor || null;
+    feedHasMore = Boolean(d.hasMore && feedCursor);
+    more.classList.toggle("hidden", !feedHasMore);
     msg("");
-  } catch (e) { msg(e.message); }
+  } catch (e) {
+    msg(e.message);
+  } finally {
+    feedLoading = false;
+    more.disabled = false;
+    more.textContent = "Load more leads";
+  }
 }
 
 /* ---------- Settings and Activity ---------- */
@@ -215,7 +249,8 @@ function show(view) {
 }
 
 $("#f-cat").replaceChildren(...CATS.map((c) => h("option", { value: c }, c)));
-for (const id of ["#f-intent", "#f-cat", "#f-status", "#f-date"]) $(id).addEventListener("change", loadFeed);
+for (const id of ["#f-intent", "#f-cat", "#f-status", "#f-date"]) $(id).addEventListener("change", () => loadFeed(false));
+$("#load-more").addEventListener("click", () => loadFeed(true));
 document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
 $("#tok").value = localStorage.getItem("cr_token") || "";
 $("#perm").textContent = "Notification" in window ? Notification.permission : "not supported in this browser";
