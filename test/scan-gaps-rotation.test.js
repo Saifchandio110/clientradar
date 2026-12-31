@@ -257,7 +257,7 @@ for (const [label, fail] of Object.entries(FAILURES)) {
 test("[B7] if every phrase fails, nothing is written: rotation and clocks stay exactly as they were", async () => {
   const db = makeDb(); await seed(db, { keywords: kws12, rotate_offset: "4" });
   const x = await scan(db, { search: () => res(500, {}) });
-  assert.equal(x.r.status, "error"); assert.equal(await offset(db), "0"); assert.equal(await setting(db, "phrase_last_run"), null);
+  assert.equal(x.r.status, "error"); assert.equal(await offset(db), "4"); assert.equal(await setting(db, "phrase_last_run"), null);
 });
 
 // ---------------- window arithmetic (pure) ----------------
