@@ -72,7 +72,7 @@ test("phrase rotation: all 12 phrases are searched, offset wraps after a full cy
   await seed(db, { keywords: kws });
   const { f } = await scanWith(db, { search: () => res(200, { posts: [] }) });
   assert.equal(f.searches().length, 12);
-  assert.equal(await setting(db, "rotate_offset"), "4");
+  assert.equal(await setting(db, "rotate_offset"), "0");
 });
 test("a still-valid cached login token is reused; an expired one triggers a new login", async () => {
   const db = makeDb(); await seed(db, { ...one(), bsky_jwt: validJwt() });
